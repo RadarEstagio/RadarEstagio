@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 from radar.domain.models import Vaga
 from radar.domain.regioes import Municipio, identificar_municipio
-from radar.filtering.prefiltro import normalizar
+from radar.filtering.prefiltro import EMPRESAS_NAO_IDENTIFICADAS, normalizar
 
 PADRAO_PALAVRA = re.compile(r"[a-z0-9]+(?:#|\+\+)?")
 PADRAO_SUFIXO_DE_AGREGADOR = re.compile(r"\s*-\s*(?:vaga(?: aberta)?|recrutamento aberto)\s*$")
@@ -11,9 +11,6 @@ SEMELHANCA_MINIMA_ENTRE_DESCRICOES = 0.8
 MINIMO_DE_PALAVRAS_PARA_COMPARAR = 20
 PALAVRAS_COMPARADAS_DA_DESCRICAO = 40
 FONTES_QUE_SO_ENTREGAM_TRECHO = frozenset({"jooble"})
-EMPRESAS_NAO_IDENTIFICADAS = frozenset(
-    {"", "empresa nao informada", "confidencial", "empresa confidencial"}
-)
 
 
 def chave_de_duplicata(vaga: Vaga) -> tuple[str, str, Municipio, str]:

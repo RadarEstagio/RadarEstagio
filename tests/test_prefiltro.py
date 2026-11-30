@@ -27,12 +27,13 @@ def vaga(
     descricao: str = "Vaga de estágio para estudantes de tecnologia.",
     localizacao: str = "Rio de Janeiro, Rio de Janeiro",
     modalidade: Modalidade | None = None,
+    empresa: str = "Empresa Exemplo",
 ) -> Vaga:
     return Vaga(
         id_externo="1",
         fonte="adzuna",
         titulo=titulo,
-        empresa="Empresa Exemplo",
+        empresa=empresa,
         localizacao=localizacao,
         descricao=descricao,
         url="https://exemplo.com/vaga/1",
@@ -1228,3 +1229,26 @@ def test_vaga_de_administracao_que_cita_dados_e_ia_nao_vai_para_computacao():
     da_vaga = vaga(titulo="ESTAGIARIO EM ADMINISTRAÇÃO - RJ", descricao=descricao)
     assert motivo_do_descarte(da_vaga, perfil()) == "fora_da_area_do_curso"
     assert not fora_da_area_do_curso(da_vaga, perfil(curso="Administração"))
+
+
+@pytest.mark.parametrize(
+    "empresa",
+    [
+        "Empresa não informada",
+        "Confidencial",
+        "CONFIDENCIAL",
+        "Empresa Confidencial",
+        "Empresa com nome confidencial",
+        "",
+        "  ",
+    ],
+)
+def test_vaga_sem_empresa_identificada_e_descartada(empresa: str):
+    assert motivo_do_descarte(vaga(empresa=empresa), perfil()) == "empresa_nao_identificada"
+
+
+@pytest.mark.parametrize(
+    "empresa", ["Coritiba Sociedade Anônima Do Futebol", "Confiança Seguros", "Nubank"]
+)
+def test_empresa_com_nome_proprio_nao_e_descartada(empresa: str):
+    assert motivo_do_descarte(vaga(empresa=empresa), perfil()) is None
