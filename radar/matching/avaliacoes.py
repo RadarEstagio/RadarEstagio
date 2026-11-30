@@ -75,6 +75,7 @@ REQUISITOS_FORA_DO_PERFIL_TECNICO = frozenset(
         "documentos",
         "drive",
         "excel",
+        "informatica",
         "libreoffice",
         "microsoft365",
         "microsoftoffice",

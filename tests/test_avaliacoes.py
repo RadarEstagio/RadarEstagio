@@ -2181,11 +2181,24 @@ def test_informatica_e_atendida_por_estudante_de_computacao(requisito: str):
     assert requisito in resultado.requisitos_atendidos
 
 
-def test_informatica_conta_na_nota_de_quem_e_de_computacao():
-    so_informatica = resultado_da(extracao(habilidades_obrigatorias=["Informática"]))
+def test_informatica_nao_conta_na_nota_de_quem_e_de_computacao():
+    so_informatica = resultado_da(extracao(habilidades_obrigatorias=["Informática básica"]))
     sem_stack = resultado_da(extracao())
 
-    assert so_informatica.nota > sem_stack.nota
+    assert so_informatica.nota == sem_stack.nota
+
+
+def test_vaga_de_qualquer_curso_que_so_pede_informatica_nao_sobe_para_computacao():
+    generica = extracao(
+        area_da_vaga="administracao",
+        cursos_aceitos=[],
+        aceita_qualquer_curso=True,
+        habilidades_obrigatorias=["Informática básica", "Pacote Office"],
+    )
+    sem_a_informatica = generica.model_copy(update={"habilidades_obrigatorias": ["Pacote Office"]})
+
+    assert resultado_da(generica).nota == resultado_da(sem_a_informatica).nota
+    assert resultado_da(generica).nota < 60
 
 
 def test_informatica_fora_de_computacao_continua_dependendo_do_perfil():
