@@ -100,3 +100,10 @@ def test_origem_do_anuncio_fica_fora_do_prompt_e_do_formato_pedido_a_ia():
     assert montar_prompt([com_origem]) == montar_prompt([vaga()])
     assert "origem" not in formato
     assert "parceiro" not in formato
+
+
+def test_previsao_de_formatura_e_extraida_como_ano_e_mes():
+    assert "formatura_a_partir_de" in INSTRUCAO_DE_EXTRACAO
+    assert "formatura_ate" in INSTRUCAO_DE_EXTRACAO
+    assert '"2028-12"' in INSTRUCAO_DE_EXTRACAO
+    assert "Prazos relativos" in INSTRUCAO_DE_EXTRACAO

@@ -902,6 +902,68 @@ def formacao_de_nivel_superior(curso: str) -> bool:
     return bool(normalizar_curso(curso)) or PADRAO_NIVEL_SUPERIOR.search(texto) is not None
 
 
+SEMESTRES_DOS_CURSOS = {
+    **dict.fromkeys(
+        (
+            "administracao",
+            "administracao de empresas",
+            "administracao publica",
+            "ciencia da computacao",
+            "sistemas de informacao",
+            "sistema de informacao",
+            "ciencias contabeis",
+            "contabilidade",
+            "economia",
+            "ciencias economicas",
+            "ciencias atuariais",
+            "atuaria",
+            "jornalismo",
+            "publicidade e propaganda",
+            "relacoes publicas",
+            "relacoes internacionais",
+            "pedagogia",
+            "nutricao",
+            "biomedicina",
+        ),
+        8,
+    ),
+    **dict.fromkeys(
+        (
+            "direito",
+            "psicologia",
+            "arquitetura",
+            "arquitetura e urbanismo",
+            "enfermagem",
+            "fisioterapia",
+            "farmacia",
+            "odontologia",
+            "engenharia da computacao",
+            "engenharia de computacao",
+            "engenharia civil",
+            "engenharia mecanica",
+            "engenharia eletrica",
+            "engenharia quimica",
+            "engenharia ambiental",
+            "engenharia de producao",
+            "engenharia de controle e automacao",
+            "engenharia mecatronica",
+            "engenharia eletronica",
+            "engenharia de telecomunicacoes",
+            "engenharia de materiais",
+            "engenharia de petroleo",
+            "engenharia de alimentos",
+            "engenharia ambiental e sanitaria",
+        ),
+        10,
+    ),
+    "medicina": 12,
+}
+
+
+def semestres_do_curso(curso: str) -> int | None:
+    return SEMESTRES_DOS_CURSOS.get(normalizar_curso(curso))
+
+
 def area_do_curso(curso: str) -> str | None:
     normalizado = normalizar_curso(curso)
     candidatas = [

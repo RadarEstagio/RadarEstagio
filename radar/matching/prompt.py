@@ -41,7 +41,15 @@ Use lista vazia quando a vaga não listar curso algum.
 graduação ou qualquer curso. Caso contrário, false.
 - periodo_minimo: o período ou semestre mínimo exigido, como número inteiro. Null quando a vaga \
 não exigir período mínimo. "A partir do 3º semestre" é 3. Previsão de formatura não é período \
-mínimo: deixe null.
+mínimo: deixe null e use formatura_a_partir_de e formatura_ate.
+- formatura_a_partir_de: a data de conclusão do curso mais cedo que a vaga aceita, no formato \
+"AAAA-MM", só quando o anúncio a declarar com o ano. "Formação a partir de dezembro/2028" é \
+"2028-12"; "formatura entre dez/2027 e dez/2028" é "2027-12"; "formatura em 2027" é "2027-01". \
+Null quando a vaga não declarar.
+- formatura_ate: a data de conclusão do curso mais tarde que a vaga aceita, no mesmo formato. \
+"Previsão de formatura até julho/2027" é "2027-07"; "formatura entre dez/2027 e dez/2028" é \
+"2028-12"; "formatura em 2027" é "2027-12". Null quando a vaga não declarar. Prazos relativos, \
+como "formatura nos próximos 24 meses", ficam null nos dois campos.
 - experiencia_minima_anos: anos de experiência profissional exigidos, como número inteiro. Null \
 quando a vaga não exigir experiência prévia. Estágio anterior desejável não conta.
 - experiencia_desejavel: true quando a vaga menciona experiência, estágio anterior ou vivência \

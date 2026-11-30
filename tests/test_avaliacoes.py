@@ -2199,3 +2199,93 @@ def test_informatica_fora_de_computacao_continua_dependendo_do_perfil():
     )
 
     assert resultado.requisitos_nao_atendidos == ["Informática"]
+
+
+def perfil_de_sistemas_no_sexto_periodo() -> Perfil:
+    return Perfil(
+        curso="Sistemas de Informação",
+        periodo=6,
+        habilidades=["Python", "SQL"],
+        cidade="São Paulo, SP",
+        modalidade=Modalidade.HIBRIDO,
+    )
+
+
+def pontuar_em_novembro(extracao_da_vaga: ExtracaoDaVaga, candidato: Perfil):
+    publicada = vaga().model_copy(update={"publicada_em": datetime(2026, 11, 20, tzinfo=UTC)})
+    return pontuar(publicada, extracao_da_vaga, candidato)
+
+
+def test_programa_que_pede_formatura_bem_depois_da_prevista_fica_abaixo_da_nota_minima():
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_a_partir_de="2028-12"),
+        perfil_de_sistemas_no_sexto_periodo(),
+    )
+
+    assert resultado.nota == 35
+    assert "Pede formatura a partir de 12/2028" in resultado.avisos_objetivos
+
+
+def test_formatura_pedida_dentro_de_um_semestre_da_prevista_nao_tem_teto():
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_a_partir_de="2028-06"),
+        perfil_de_sistemas_no_sexto_periodo(),
+    )
+
+    assert resultado.nota > 35
+    assert not any("formatura" in aviso for aviso in resultado.avisos_objetivos)
+
+
+def test_vaga_que_pede_formatura_proxima_nao_vai_para_quem_esta_no_comeco_do_curso():
+    calouro = perfil_de_sistemas_no_sexto_periodo().model_copy(update={"periodo": 1})
+
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_ate="2027-12"), calouro
+    )
+
+    assert resultado.nota == 35
+    assert "Pede formatura até 12/2027" in resultado.avisos_objetivos
+
+
+def test_formatura_dentro_da_janela_pedida_nao_tem_teto():
+    resultado = pontuar_em_novembro(
+        extracao(
+            habilidades_obrigatorias=["Python"],
+            formatura_a_partir_de="2027-12",
+            formatura_ate="2028-12",
+        ),
+        perfil_de_sistemas_no_sexto_periodo(),
+    )
+
+    assert resultado.nota > 35
+
+
+def test_curso_sem_duracao_conhecida_nao_sofre_a_regra_de_formatura():
+    sem_duracao = perfil_de_sistemas_no_sexto_periodo().model_copy(
+        update={"curso": "Engenharia de Software"}
+    )
+
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_a_partir_de="2030-12"),
+        sem_duracao,
+    )
+
+    assert resultado.nota > 35
+
+
+def test_formatura_em_formato_que_nao_e_ano_e_mes_e_ignorada():
+    lida = extracao(formatura_a_partir_de="dez/2028", formatura_ate="2028-13")
+
+    assert lida.formatura_a_partir_de is None
+    assert lida.formatura_ate is None
+
+
+def test_aviso_nomeia_o_limite_da_janela_que_ficou_de_fora():
+    calouro = perfil_de_sistemas_no_sexto_periodo().model_copy(update={"periodo": 1})
+
+    resultado = pontuar_em_novembro(
+        extracao(formatura_a_partir_de="2026-12", formatura_ate="2027-12"), calouro
+    )
+
+    assert "Pede formatura até 12/2027" in resultado.avisos_objetivos
+    assert not any("a partir de" in aviso for aviso in resultado.avisos_objetivos)

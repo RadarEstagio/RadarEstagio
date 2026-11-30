@@ -1,4 +1,6 @@
 import re
+from datetime import date
+from enum import StrEnum
 
 from pydantic import BaseModel
 
@@ -9,10 +11,15 @@ from radar.domain.areas import (
     formacao_de_nivel_superior,
     normalizar,
     normalizar_curso,
+    semestres_do_curso,
 )
 from radar.domain.models import ExtracaoDaVaga, NivelCompatibilidade, Perfil
 
 PONTO_CURSO_COMPATIVEL = "Curso compatível"
+MESES_DO_ANO = 12
+MESES_POR_SEMESTRE = 6
+ULTIMO_MES_DO_PRIMEIRO_SEMESTRE = 6
+TOLERANCIA_DA_FORMATURA_EM_MESES = 6
 PONTO_EXPERIENCIA_EXIGIDA = "Exige experiência prévia"
 ABERTURAS_A_QUALQUER_CURSO = frozenset(
     {"qualquer curso", "qualquer graduacao", "qualquer formacao", "todos os cursos"}
@@ -121,6 +128,47 @@ def nivel_do_periodo(extracao: ExtracaoDaVaga, perfil: Perfil) -> NivelCompatibi
 
 def periodo_abaixo_do_minimo(extracao: ExtracaoDaVaga, perfil: Perfil) -> bool:
     return extracao.periodo_minimo is not None and perfil.periodo < extracao.periodo_minimo
+
+
+class LimiteDeFormatura(StrEnum):
+    A_PARTIR_DE = "a_partir_de"
+    ATE = "ate"
+
+
+def limite_de_formatura_violado(
+    extracao: ExtracaoDaVaga, perfil: Perfil, referencia: date
+) -> LimiteDeFormatura | None:
+    estimada = formatura_estimada(perfil, referencia)
+    if estimada is None:
+        return None
+    inicio = mes_contado(extracao.formatura_a_partir_de)
+    fim = mes_contado(extracao.formatura_ate)
+    if inicio is not None and estimada + TOLERANCIA_DA_FORMATURA_EM_MESES < inicio:
+        return LimiteDeFormatura.A_PARTIR_DE
+    if fim is not None and estimada - TOLERANCIA_DA_FORMATURA_EM_MESES > fim:
+        return LimiteDeFormatura.ATE
+    return None
+
+
+def formatura_estimada(perfil: Perfil, referencia: date) -> int | None:
+    semestres = semestres_do_curso(perfil.curso)
+    if semestres is None:
+        return None
+    ultimo_mes_do_semestre = (
+        ULTIMO_MES_DO_PRIMEIRO_SEMESTRE
+        if referencia.month <= ULTIMO_MES_DO_PRIMEIRO_SEMESTRE
+        else MESES_DO_ANO
+    )
+    fim_do_semestre_atual = referencia.year * MESES_DO_ANO + ultimo_mes_do_semestre
+    semestres_restantes = max(0, semestres - perfil.periodo)
+    return fim_do_semestre_atual + semestres_restantes * MESES_POR_SEMESTRE
+
+
+def mes_contado(ano_e_mes: str | None) -> int | None:
+    if ano_e_mes is None:
+        return None
+    ano, mes = ano_e_mes.split("-")
+    return int(ano) * MESES_DO_ANO + int(mes)
 
 
 def montar_pontos(

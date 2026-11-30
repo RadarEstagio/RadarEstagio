@@ -7,6 +7,7 @@ from radar.domain.areas import (
     descricao_e_da_area,
     formacao_de_nivel_superior,
     normalizar_curso,
+    semestres_do_curso,
     termos_de_busca,
     titulo_e_da_area,
     titulo_e_de_outra_area,
@@ -398,3 +399,20 @@ def test_tecnologo_e_curso_superior_nao_sao_de_nivel_tecnico(curso: str):
 )
 def test_formacao_de_nivel_superior(curso: str, esperado: bool):
     assert formacao_de_nivel_superior(curso) is esperado
+
+
+@pytest.mark.parametrize(
+    ("curso", "semestres"),
+    [
+        ("Direito", 10),
+        ("Sistemas de Informação", 8),
+        ("Bacharelado em Administração", 8),
+        ("Engenharia Civil", 10),
+        ("Medicina", 12),
+        ("Engenharia de Software", None),
+        ("Análise e Desenvolvimento de Sistemas", None),
+        ("Curso Que Ninguém Tem", None),
+    ],
+)
+def test_duracao_do_curso_so_e_conhecida_quando_o_padrao_e_claro(curso: str, semestres: int | None):
+    assert semestres_do_curso(curso) == semestres
