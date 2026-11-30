@@ -304,8 +304,9 @@ Une duplicatas e filtra republicações, incluindo histórico recente do usuári
 
 **Condições e limites:** Une mesmo título, empresa e cidade com estado; com empresa não informada ou
 confidencial, exige também a mesma descrição. "C#", "C++" e "C" são títulos diferentes. O sufixo de
-estado no fim do título (" - RJ") não separa a vaga, e o trecho da Jooble com o mesmo título,
-cidade e empresa é a mesma vaga da Adzuna ou de um envio anterior (30/11/2026). Agência com nome
+estado no fim do título (" - RJ") não separa a vaga, e o trecho da Jooble ou o anúncio com menos de
+20 palavras, com o mesmo título, cidade e empresa, é a mesma vaga da Adzuna ou de um envio anterior,
+desde que o título tenha ao menos duas palavras além de "estágio" e preposições (30/11/2026). Agência com nome
 que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas distintas, e agência que
 republica com o próprio nome a vaga de outra empresa ainda chega duas vezes.
 

@@ -497,7 +497,9 @@ Adzuna. O enriquecimento não lê a página da vaga no site da Jooble, e não po
 termos do site proíbem robôs.
 
 **Duplicata entre fontes.** Quando o mesmo anúncio chega das duas fontes, `mais_completa`
-(`filtering/duplicatas.py`) decide em três passos: quem informa modalidade vence; depois, quando
+(`filtering/duplicatas.py`) decide em três passos (quatro desde 30/11/2026, quando a cópia com
+empresa identificada passou a vencer antes de tudo, ver a
+[limpeza](#limpeza-pela-avaliação-dos-envios-30112026)): quem informa modalidade vence; depois, quando
 só uma das cópias vem de fonte que só entrega trecho (`FONTES_QUE_SO_ENTREGAM_TRECHO`, hoje a
 Jooble), vence a outra; por fim, a descrição mais longa. O passo do meio entrou em 16/11: o
 trecho da Jooble, que o enriquecimento nunca completa, vencia a cópia mais curta que a Adzuna já
@@ -1470,26 +1472,35 @@ eram trecho, então a nota justa desses tem confiança menor. Resultado: 42 boas
 76 fracas e 112 lixo. A nota do Radar teve média 58 e a justa 44, com correlação de 0,5; das 4
 notas de 90 ou mais, 2 eram lixo. No mesmo período houve 1 abertura de vaga e nenhum feedback.
 
-Não é ajuste de peso: nenhum peso mudou. São sete regras, uma por commit, cada uma com o teste que
-a reproduz:
+Nenhum peso mudou. A regra mais próxima de calibração é a do interesse (outra subárea foi de meio
+fator para filtro), decidida pela avaliação manual e não por `vaga_irrelevante` real, que não
+houve no período; se o feedback contradisser, é a primeira a rever. São sete regras, uma por
+commit, cada uma com o teste que a reproduz, e cinco correções que a auditoria independente da
+branch encontrou antes do PR:
 
 - **Empresa não identificada sai no pré-filtro** (`empresa_nao_identificada`, motivo de descarte
   `empresa_nao_identificada`). 72 envios eram "Empresa não informada", nenhum bom; nas vagas
   guardadas são 1.373 de 6.696. A lista `EMPRESAS_NAO_IDENTIFICADAS` passou para
   `filtering/prefiltro.py` e ganhou "Empresa com nome confidencial". Como sai antes da extração,
-  também deixa de custar Gemini. A chave de duplicata com a descrição para empresa sem nome
-  continua no código, sem efeito no diário.
+  também deixa de custar Gemini. Como a deduplicação roda antes do pré-filtro, a cópia com empresa
+  identificada passou a vencer a cópia sem nome da mesma vaga (`mais_completa`); antes disso, a
+  auditoria reproduziu a vaga sumindo inteira quando a cópia sem nome era a mais longa.
 - **A mesma vaga com sufixo de estado ou vinda em trecho é reconhecida.** 61 envios repetiam uma
   vaga já enviada à mesma pessoa. O sufixo " - RJ", " - SP" (inclusive repetido) sai da chave do
   anúncio. Com o mesmo título e cidade, a mesma empresa identificada, comparada sem a natureza
   jurídica (LTDA, LLC, S/A, ME), basta quando um lado é trecho da Jooble ou tem menos de 20
-  palavras (`mesma_vaga`, usada na deduplicação do dia e na comparação com os envios dos últimos
-  30 dias). Com as duas descrições completas e diferentes, as vagas continuam distintas: nas
+  palavras, desde que o título tenha pelo menos duas palavras além de "estágio", "estagiário" e
+  preposições (`mesma_vaga`, usada na deduplicação do dia, na comparação com os envios dos últimos
+  30 dias e no "Já vi essa" e "Vaga encerrada" da própria pessoa). Sem a exigência do título, a
+  auditoria mostrou que "Estágio" ou "Estagiário de Direito" de um banco com descrição curta
+  bloqueava por 30 dias toda vaga do banco com esse título. Com as duas descrições completas e diferentes, as vagas continuam distintas: nas
   6.696 vagas guardadas, juntar mesma empresa e cidade só pela descrição parecida, sem o título,
   uniu 2.698 pares, entre eles Cesumar "informática" com "direito" e Wilson Sons
   "infraestrutura" com "desenvolvimento", então essa regra não entrou. Simulado sobre os envios:
-  25 repetidas a mais saem, além das 22 que o corte de empresa sem nome tira; uma não repetida
-  saiu (anúncio de vendedor da mesma agência e título, julgado lixo). Ficam de fora a vaga
+  21 repetidas a mais saem, além das 22 que o corte de empresa sem nome tira, e nenhuma vaga não
+  repetida sai. O sufixo de estado também corta siglas que são outra coisa ("Backend - Go",
+  "Contas - AP"); isso só junta vagas se o resto do título, a cidade e a descrição ou a empresa
+  também baterem. Ficam de fora a vaga
   republicada por agência com outro nome de empresa (Grupo Capacitare com Valia e EDF, Hire Now
   com BAT) e a republicada com outro título.
 - **Área de interesse marcada vira filtro.** Outra subárea do mesmo campo deixou de valer meio
@@ -1504,23 +1515,34 @@ a reproduz:
   o remoto. Vaga de outra cidade sem trabalho remoto declarado depois da extração fica em 30 com
   o aviso "vaga de outra cidade sem trabalho remoto declarado": o pré-filtro a deixava passar por
   "acesso remoto" ou "auxílio home office" no texto. Eram 10 envios (Canoas, Porto Alegre e São
-  Paulo para perfis do Rio), nenhum bom, e 1 remoto para perfil presencial, julgado lixo.
+  Paulo para perfis do Rio), nenhum bom, e 1 remoto para perfil presencial, julgado lixo. Vaga de
+  outra cidade com modalidade "indiferente" recebe o mesmo aviso da sem regime declarado. O
+  cadastro do site foi corrigido junto: dizia que a área marcada só dava prioridade e que a remota
+  entrava para quem não fosse presencial.
 - **Previsão de formatura.** A IA extrai `formatura_a_partir_de` e `formatura_ate` em "AAAA-MM"; o
   Python estima a formatura do perfil pelo período e por `SEMESTRES_DOS_CURSOS`
-  (`domain/areas.py`), contando do fim do semestre em que a vaga foi publicada, e limita a 35
+  (`domain/areas.py`, indexada pelo nome normalizado), contando do fim do semestre em que a vaga
+  foi publicada, pela data de Brasília, e limita a 35
   com aviso quando a estimativa fica fora da janela por mais de um semestre. Só cursos de duração
-  padrão clara estão na tabela; Engenharia de Software, tecnólogos e curso desconhecido não sofrem
-  a regra. 19 dos 279 envios declaram previsão de formatura com ano; para o perfil de Sistemas de
+  padrão clara estão na tabela; Engenharia de Software, técnico, tecnólogo (inclusive CST e
+  "Tecnologia em") e curso desconhecido não sofrem a regra. A normalização do curso tira "Técnico
+  em" e "Tecnólogo em", e na primeira versão Técnico em Enfermagem era estimado com 10 semestres. 19 dos 279 envios declaram previsão de formatura com ano; para o perfil de Sistemas de
   Informação no 6º período (formatura estimada em 12/2027), Banco Toyota, Autopass, DSM-Firmenich e
   WPP ficam de fora. O período declarado no cadastro não avança com o tempo, então a estimativa
   envelhece junto com o perfil. O prompt mudou: `VERSAO_DA_EXTRACAO` passou de `7efdbc95` para
   `f9fd37a2`, e a primeira execução depois do merge reextrai as candidatas do dia.
 - **Informática para quem é de computação.** O curso de computação vale como informática em
-  qualquer nível (`HABILIDADES_DE_QUEM_E_DE_COMPUTACAO`); "Informática" aparecia como requisito não
-  atendido em 5 envios. Fora de computação continua dependendo do perfil.
+  qualquer nível (`HABILIDADES_DE_QUEM_E_DE_COMPUTACAO`) e a informática fica fora da nota em
+  computação, como Office (`REQUISITOS_FORA_DO_PERFIL_TECNICO`): aparece como atendida, sem pesar.
+  "Informática" aparecia como requisito não atendido em 5 envios. Na primeira versão ela entrava
+  na cobertura, e a auditoria mostrou uma vaga administrativa de qualquer curso indo de 56 para 90
+  para um estudante de computação, por ser o único requisito que contava. Fora de computação
+  continua dependendo do perfil.
 - **Nota mínima 60** (era 40). Entre 40 e 49, a nota justa média foi 25 e 36 das 44 eram lixo.
   Aplicado sobre os envios julgados, o corte em 60 deixa 93 de 279, com o lixo de 112 para 15, e
-  perde 12 das 42 boas, quase todas entre 46 e 59.
+  perde 12 das 42 boas, quase todas entre 46 e 59. Efeito conhecido: vaga que não declara
+  habilidades fica com cobertura neutra e nota máxima perto de 64 a 66, e com experiência
+  desejável cai para 56 a 59, abaixo do corte. A simulação sobre os envios não isola esse caso.
 
 Com todas as regras juntas, simuladas sobre os envios julgados com a nota antiga (a formatura fica
 de fora, porque depende da reextração), ficam 58 de 279 envios: 27 boas, 16 aceitáveis, 11 fracas

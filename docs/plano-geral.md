@@ -249,6 +249,9 @@ Qualidade das recomendações:
   estimativa envelhece com o perfil.
 - **Republicação por agência com outro nome** (Grupo Capacitare com Valia e EDF, Hire Now com
   BAT) e com outro título ainda chega duas vezes.
+- **Nota mínima 60 e vaga que não declara habilidades.** Com cobertura neutra, a nota máxima fica
+  perto de 64 a 66 e cai abaixo do corte com qualquer desconto, como experiência desejável. Medir
+  na avaliação depois do merge quantas vagas boas sem stack declarada deixaram de chegar.
 - **Frase de preferência lida como período mínimo** esconde a vaga de quem está antes do período;
   a correção é uma frase no prompt, adiada porque troca `VERSAO_DA_EXTRACAO` e reextrai o cache.
 - **Frontend num arquivo só.** `web/assets/app.js` tem 2.367 linhas com estado compartilhado; a
