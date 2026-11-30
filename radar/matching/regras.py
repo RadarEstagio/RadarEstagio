@@ -9,6 +9,7 @@ AVISO_REMOTO_NAO_DECLARADO = (
     "Nota limitada a 30: vaga de outra cidade sem trabalho remoto declarado"
 )
 MODALIDADES_COM_PRESENCA = {Modalidade.PRESENCIAL, Modalidade.HIBRIDO}
+MODALIDADES_SEM_REGIME_DECLARADO = {None, Modalidade.INDIFERENTE}
 LIMITE_DESCRICAO_INCOMPLETA = 60
 AVISO_DESCRICAO_INCOMPLETA = (
     "Descrição incompleta: requisitos podem estar ausentes; nota limitada a 60"
@@ -93,7 +94,7 @@ def limite_de_modalidade(resultado: ResultadoMatch, perfil: Perfil) -> tuple[int
         return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_MODALIDADE_INCOMPATIVEL
     if not fora_da_regiao(resultado, perfil):
         return 100, ""
-    if modalidade is None:
+    if modalidade in MODALIDADES_SEM_REGIME_DECLARADO:
         return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_REMOTO_NAO_DECLARADO
     return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_PRESENCA_EM_OUTRA_CIDADE
 

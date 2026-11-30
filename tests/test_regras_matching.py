@@ -319,3 +319,16 @@ def test_vaga_remota_de_outra_cidade_continua_sem_teto_para_quem_nao_e_presencia
     remota = ResultadoMatch(vaga=vaga_em("Canoas, Rio Grande do Sul", Modalidade.REMOTO), nota=88)
 
     assert aplicar_regras_objetivas([remota], perfil(Modalidade.INDIFERENTE))[0].nota == 88
+
+
+def test_vaga_de_outra_cidade_com_modalidade_indiferente_tem_o_aviso_de_remoto_nao_declarado():
+    em_canoas = ResultadoMatch(
+        vaga=vaga_em("Canoas, Rio Grande do Sul", Modalidade.INDIFERENTE), nota=88
+    )
+
+    corrigido = aplicar_regras_objetivas([em_canoas], perfil(Modalidade.HIBRIDO))[0]
+
+    assert corrigido.nota == 30
+    assert corrigido.avisos_objetivos == [
+        "Nota limitada a 30: vaga de outra cidade sem trabalho remoto declarado"
+    ]
