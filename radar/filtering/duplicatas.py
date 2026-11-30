@@ -11,6 +11,10 @@ SIGLAS_DOS_ESTADOS = (
     "ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to"
 )
 PADRAO_SUFIXO_DE_ESTADO = re.compile(rf"(?:\s*[-–|/]\s*(?:{SIGLAS_DOS_ESTADOS}))+\s*$")
+PALAVRAS_QUE_NAO_DISTINGUEM_O_TITULO = frozenset(
+    {"estagio", "estagiario", "estagiaria", "estagiarios", "em", "de", "da", "do", "e", "vaga"}
+)
+MINIMO_DE_PALAVRAS_QUE_DISTINGUEM_O_TITULO = 2
 PADRAO_NATUREZA_JURIDICA = re.compile(r"(?:\s+(?:ltda|llc|inc|eireli|me|epp|sa|s a|corp))+$")
 SEMELHANCA_MINIMA_ENTRE_DESCRICOES = 0.8
 MINIMO_DE_PALAVRAS_PARA_COMPARAR = 20
@@ -66,11 +70,19 @@ def descricao_que_nao_se_compara(primeira: Vaga, segunda: Vaga) -> bool:
     return palavras < MINIMO_DE_PALAVRAS_PARA_COMPARAR
 
 
+def titulo_que_distingue_a_vaga(vaga: Vaga) -> bool:
+    titulo, _ = chave_de_anuncio(vaga)
+    palavras = set(titulo.split()) - PALAVRAS_QUE_NAO_DISTINGUEM_O_TITULO
+    return len(palavras) >= MINIMO_DE_PALAVRAS_QUE_DISTINGUEM_O_TITULO
+
+
 def mesma_vaga(primeira: Vaga, segunda: Vaga) -> bool:
     if descricoes_semelhantes(primeira, segunda):
         return True
-    return mesma_empresa_identificada(primeira, segunda) and descricao_que_nao_se_compara(
-        primeira, segunda
+    return (
+        mesma_empresa_identificada(primeira, segunda)
+        and descricao_que_nao_se_compara(primeira, segunda)
+        and titulo_que_distingue_a_vaga(primeira)
     )
 
 

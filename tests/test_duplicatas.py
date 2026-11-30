@@ -597,8 +597,10 @@ def test_empresa_de_uma_palavra_generica_nao_casa_com_outra_que_comeca_igual():
 
 
 def test_anuncio_curto_demais_para_comparar_da_mesma_empresa_e_titulo_e_a_mesma_vaga():
-    enviada = vaga("Estágio em Administração", "Cocari", descricao=ANUNCIO)
-    curta = vaga("Estágio em Administração", "Cocari", descricao="Vaga de estágio.", numero=2)
+    enviada = vaga("Estágio em Administração Financeira", "Cocari", descricao=ANUNCIO)
+    curta = vaga(
+        "Estágio em Administração Financeira", "Cocari", descricao="Vaga de estágio.", numero=2
+    )
 
     assert remover_republicacoes_de([curta], [enviada]) == []
 
@@ -621,3 +623,13 @@ def test_copia_com_empresa_identificada_vence_a_copia_sem_nome(sem_nome: Vaga):
 
     assert remover_duplicatas([sem_nome, identificada]) == [identificada]
     assert remover_duplicatas([identificada, sem_nome]) == [identificada]
+
+
+@pytest.mark.parametrize(
+    "titulo", ["Estágio", "Estagiário de Direito", "Estágio em Administração", "Estagiário TI"]
+)
+def test_titulo_generico_nao_junta_vagas_so_pela_empresa(titulo: str):
+    enviada = vaga(titulo, "Banco Exemplo", descricao="Estágio na área jurídica. Cursando Direito.")
+    outra = vaga(titulo, "Banco Exemplo", descricao=ANUNCIO, numero=2)
+
+    assert remover_republicacoes_de([outra], [enviada]) == [outra]
