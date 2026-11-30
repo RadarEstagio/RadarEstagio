@@ -6,6 +6,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from radar.domain.areas import COMPUTACAO, ROTULOS_DAS_SUBAREAS, area_do_curso
+from radar.domain.datas import data_de_publicacao
 from radar.domain.models import (
     AreaDeInteresse,
     ChaveDaVaga,
@@ -457,7 +458,10 @@ def _calcular_nota(
     nota = min(nota, _limite_por_interesse(extracao, perfil, interesse))
     nota = min(nota, _limite_por_curso(niveis))
     nota = min(nota, _limite_por_periodo(extracao, perfil))
-    if limite_de_formatura_violado(extracao, perfil, vaga.publicada_em.date()) is not None:
+    if (
+        limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
+        is not None
+    ):
         nota = min(nota, LIMITE_FORMATURA_FORA_DA_JANELA)
     return int(nota + 0.5)
 
@@ -518,7 +522,7 @@ def _avisos_objetivos(
         avisos.append(AVISO_CURSO_INCOMPATIVEL)
     if periodo_abaixo_do_minimo(extracao, perfil):
         avisos.append(AVISO_PERIODO_ABAIXO_DO_MINIMO.format(periodo=extracao.periodo_minimo))
-    violado = limite_de_formatura_violado(extracao, perfil, vaga.publicada_em.date())
+    violado = limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
     if violado is not None:
         avisos.append(aviso_da_formatura(extracao, violado))
     if _nota_sem_habilidades_declaradas(extracao, perfil):

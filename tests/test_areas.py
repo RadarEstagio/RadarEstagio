@@ -412,6 +412,14 @@ def test_formacao_de_nivel_superior(curso: str, esperado: bool):
         ("Engenharia de Software", None),
         ("Análise e Desenvolvimento de Sistemas", None),
         ("Curso Que Ninguém Tem", None),
+        ("Publicidade e Propaganda", 8),
+        ("Ciências Contábeis", 8),
+        ("Técnico em Enfermagem", None),
+        ("Técnico em Contabilidade", None),
+        ("Tecnólogo em Administração", None),
+        ("Tecnologia em Sistemas de Informação", None),
+        ("Curso Superior de Tecnologia em Gestão Financeira", None),
+        ("CST em Gestão", None),
     ],
 )
 def test_duracao_do_curso_so_e_conhecida_quando_o_padrao_e_claro(curso: str, semestres: int | None):

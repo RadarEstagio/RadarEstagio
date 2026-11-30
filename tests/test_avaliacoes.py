@@ -2302,3 +2302,16 @@ def test_aviso_nomeia_o_limite_da_janela_que_ficou_de_fora():
 
     assert "Pede formatura até 12/2027" in resultado.avisos_objetivos
     assert not any("a partir de" in aviso for aviso in resultado.avisos_objetivos)
+
+
+def test_formatura_e_estimada_pela_data_de_brasilia():
+    tarde_de_31_de_dezembro = vaga().model_copy(
+        update={"publicada_em": datetime(2027, 1, 1, 1, 0, tzinfo=UTC)}
+    )
+    no_ultimo_periodo = perfil_de_sistemas_no_sexto_periodo().model_copy(update={"periodo": 8})
+
+    resultado = pontuar(
+        tarde_de_31_de_dezembro, extracao(formatura_ate="2026-06"), no_ultimo_periodo
+    )
+
+    assert not any("formatura" in aviso for aviso in resultado.avisos_objetivos)

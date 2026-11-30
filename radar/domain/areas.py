@@ -902,7 +902,7 @@ def formacao_de_nivel_superior(curso: str) -> bool:
     return bool(normalizar_curso(curso)) or PADRAO_NIVEL_SUPERIOR.search(texto) is not None
 
 
-SEMESTRES_DOS_CURSOS = {
+DURACAO_PADRAO_EM_SEMESTRES = {
     **dict.fromkeys(
         (
             "administracao",
@@ -958,9 +958,17 @@ SEMESTRES_DOS_CURSOS = {
     ),
     "medicina": 12,
 }
+SEMESTRES_DOS_CURSOS = {
+    normalizar_curso(nome): semestres for nome, semestres in DURACAO_PADRAO_EM_SEMESTRES.items()
+}
+PADRAO_CURSO_DE_TECNOLOGO = re.compile(
+    r"\b(?:tecnolog[oa]s?|cst)\b|^(?:curso superior de )?tecnologia em\b"
+)
 
 
 def semestres_do_curso(curso: str) -> int | None:
+    if curso_de_nivel_tecnico(curso) or PADRAO_CURSO_DE_TECNOLOGO.search(normalizar(curso)):
+        return None
     return SEMESTRES_DOS_CURSOS.get(normalizar_curso(curso))
 
 
