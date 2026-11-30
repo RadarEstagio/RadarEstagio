@@ -688,3 +688,11 @@ def test_landing_nao_usa_garimpar():
     html = (RAIZ / "web/index.html").read_text()
 
     assert "garimp" not in html.lower()
+
+
+def test_cadastro_diz_que_area_marcada_e_filtro_e_que_presencial_nao_recebe_remota():
+    html = (RAIZ / "web/index.html").read_text()
+
+    assert "Só chegam vagas das áreas que você marcar." in html
+    assert "ganham prioridade; fora delas, a nota cai" not in html
+    assert "Vagas remotas, de qualquer lugar, só entram se você não escolher presencial." in html
