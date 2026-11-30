@@ -601,3 +601,23 @@ def test_anuncio_curto_demais_para_comparar_da_mesma_empresa_e_titulo_e_a_mesma_
     curta = vaga("Estágio em Administração", "Cocari", descricao="Vaga de estágio.", numero=2)
 
     assert remover_republicacoes_de([curta], [enviada]) == []
+
+
+@pytest.mark.parametrize(
+    "sem_nome",
+    [
+        vaga("Estágio em TI", "Empresa não informada", descricao=ANUNCIO_COM_SALARIO + " Extra."),
+        vaga(
+            "Estágio em TI",
+            "Confidencial",
+            descricao=ANUNCIO,
+            modalidade=Modalidade.REMOTO,
+            numero=2,
+        ),
+    ],
+)
+def test_copia_com_empresa_identificada_vence_a_copia_sem_nome(sem_nome: Vaga):
+    identificada = vaga("Estágio em TI", "Acme Tecnologia", descricao=ANUNCIO, numero=3)
+
+    assert remover_duplicatas([sem_nome, identificada]) == [identificada]
+    assert remover_duplicatas([identificada, sem_nome]) == [identificada]

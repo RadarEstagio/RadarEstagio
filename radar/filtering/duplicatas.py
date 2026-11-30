@@ -86,6 +86,14 @@ def republicacao_da_mesma_empresa(primeira: Vaga, segunda: Vaga) -> bool:
 
 
 def mais_completa(primeira: Vaga, segunda: Vaga) -> Vaga:
+    identificadas = (
+        nome_da_empresa(primeira) not in EMPRESAS_NAO_IDENTIFICADAS,
+        nome_da_empresa(segunda) not in EMPRESAS_NAO_IDENTIFICADAS,
+    )
+    if identificadas == (False, True):
+        return segunda
+    if identificadas == (True, False):
+        return primeira
     informa_modalidade = (primeira.modalidade is not None, segunda.modalidade is not None)
     if informa_modalidade == (False, True):
         return segunda
