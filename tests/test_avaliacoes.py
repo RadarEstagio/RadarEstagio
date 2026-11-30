@@ -2168,3 +2168,34 @@ def test_vaga_que_descreve_as_habilidades_do_perfil_passa_a_vaga_muda():
     )
 
     assert pontuar(vaga(), descritiva, estudante).nota > pontuar(vaga(), muda, estudante).nota
+
+
+@pytest.mark.parametrize(
+    "requisito",
+    ["Informática", "informática", "Informática básica", "Conhecimentos de informática"],
+)
+def test_informatica_e_atendida_por_estudante_de_computacao(requisito: str):
+    resultado = resultado_da(extracao(habilidades_obrigatorias=[requisito, "Python"]))
+
+    assert resultado.requisitos_nao_atendidos == []
+    assert requisito in resultado.requisitos_atendidos
+
+
+def test_informatica_conta_na_nota_de_quem_e_de_computacao():
+    so_informatica = resultado_da(extracao(habilidades_obrigatorias=["Informática"]))
+    sem_stack = resultado_da(extracao())
+
+    assert so_informatica.nota > sem_stack.nota
+
+
+def test_informatica_fora_de_computacao_continua_dependendo_do_perfil():
+    resultado = resultado_da(
+        extracao(
+            area_da_vaga="administracao",
+            cursos_aceitos=["Administração"],
+            habilidades_obrigatorias=["Informática"],
+        ),
+        perfil_de_administracao(3),
+    )
+
+    assert resultado.requisitos_nao_atendidos == ["Informática"]

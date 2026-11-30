@@ -120,6 +120,7 @@ QUALIFICADORES_DE_HABILIDADE = re.compile(
     r"|experiencia|vivencia|habilidades?|em|de|do|da|com|no|na)\b"
 )
 COMPLEMENTO_ENTRE_PARENTESES = re.compile(r"\([^)]*\)")
+HABILIDADES_DE_QUEM_E_DE_COMPUTACAO = ("Informática avançada",)
 NIVEL_NAO_INFORMADO = 0
 NIVEL_BASICO = 1
 PADROES_DE_NIVEL = (
@@ -657,8 +658,12 @@ def _com_nivel_distribuido(nivel: int, nivel_distribuido: int) -> int:
 def _habilidades_do_perfil(
     perfil: Perfil, extracao: ExtracaoDaVaga
 ) -> Mapping[str, HabilidadeComparavel]:
-    compara_palavras = COMPUTACAO not in (area_do_curso(perfil.curso), extracao.area_da_vaga)
-    return _habilidades_declaradas(tuple(perfil.habilidades), compara_palavras)
+    de_computacao = area_do_curso(perfil.curso) == COMPUTACAO
+    compara_palavras = not de_computacao and extracao.area_da_vaga != COMPUTACAO
+    habilidades = tuple(perfil.habilidades)
+    if de_computacao:
+        habilidades += HABILIDADES_DE_QUEM_E_DE_COMPUTACAO
+    return _habilidades_declaradas(habilidades, compara_palavras)
 
 
 @functools.cache
