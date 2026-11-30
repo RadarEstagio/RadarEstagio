@@ -26,6 +26,7 @@ from radar.storage.memoria import RepositorioEmMemoria
 CAMINHO_DO_FIXTURE = Path(__file__).parent / "fixtures" / "adzuna_resposta.json"
 URL_DO_TELEGRAM = re.compile(r"https://api\.telegram\.org/.*")
 CHAT_DE_OPERACAO = "999"
+NOTA_MINIMA_DOS_TESTES_DE_FLUXO = 40
 
 
 def settings_de_teste() -> Settings:
@@ -37,6 +38,7 @@ def settings_de_teste() -> Settings:
         telegram_bot_token="token-de-teste",
         telegram_chat_id=CHAT_DE_OPERACAO,
         dias_recentes=3,
+        nota_minima=NOTA_MINIMA_DOS_TESTES_DE_FLUXO,
     )
 
 
