@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import NamedTuple
 
-from radar.domain.areas import AREA_DA_SUBAREA, COMPUTACAO, ROTULOS_DAS_SUBAREAS, area_do_curso
+from radar.domain.areas import COMPUTACAO, ROTULOS_DAS_SUBAREAS, area_do_curso
 from radar.domain.models import (
     AreaDeInteresse,
     ChaveDaVaga,
@@ -35,7 +35,8 @@ LOCALIZACAO_POR_PROXIMIDADE = {
     Proximidade.MESMA_REGIAO: 0.5,
     Proximidade.DISTANTE: 0.0,
 }
-LIMITE_FORA_DAS_AREAS_DE_INTERESSE = 65
+LIMITE_FORA_DAS_AREAS_DE_INTERESSE = 35
+LIMITE_SEM_AREA_RECONHECIDA = 65
 LIMITE_CURSO_PARCIAL = 75
 LIMITE_CURSO_INCOMPATIVEL = 35
 AVISO_CURSO_INCOMPATIVEL = "Exige formação de outra área"
@@ -44,7 +45,6 @@ LIMITE_PERIODO_ABAIXO_DO_MINIMO = 35
 AVISO_PERIODO_ABAIXO_DO_MINIMO = "Exige a partir do {periodo}º período"
 AREAS_RECONHECIDAS = frozenset(area.value for area in AreaDeInteresse)
 INTERESSE_SEM_AREA_RECONHECIDA = 0.5
-INTERESSE_DE_OUTRA_SUBAREA = 0.5
 AVISO_FORA_DAS_AREAS_DE_INTERESSE = "Fora das suas áreas de interesse"
 AVISO_AREA_RECUSADA = "Área que você recusou nos últimos dias"
 AVISO_SEM_HABILIDADES_NO_PERFIL = "Nota calculada sem habilidades no seu perfil"
@@ -457,7 +457,7 @@ def _limite_por_interesse(extracao: ExtracaoDaVaga, perfil: Perfil, interesse: f
     if interesse == 0.0:
         return LIMITE_FORA_DAS_AREAS_DE_INTERESSE
     if perfil.areas_de_interesse and not _areas_reconhecidas(extracao):
-        return LIMITE_FORA_DAS_AREAS_DE_INTERESSE
+        return LIMITE_SEM_AREA_RECONHECIDA
     return 100.0
 
 
@@ -486,15 +486,7 @@ def _compatibilidade_de_interesse(extracao: ExtracaoDaVaga, perfil: Perfil) -> f
     interesses = {area.value for area in perfil.areas_de_interesse}
     if areas_da_vaga & interesses:
         return 1.0
-    if _mesmo_campo(areas_da_vaga, interesses):
-        return INTERESSE_DE_OUTRA_SUBAREA
     return 0.0
-
-
-def _mesmo_campo(areas_da_vaga: set[str], interesses: set[str]) -> bool:
-    campos_da_vaga = {AREA_DA_SUBAREA[area] for area in areas_da_vaga}
-    campos_de_interesse = {AREA_DA_SUBAREA[area] for area in interesses}
-    return bool(campos_da_vaga & campos_de_interesse)
 
 
 def _area_recusada(areas_da_vaga: set[str], perfil: Perfil) -> bool:

@@ -207,14 +207,17 @@ def test_vaga_da_area_de_interesse_ganha_o_peso_cheio():
     assert resultado.avisos_objetivos == []
 
 
-def test_outra_subarea_do_mesmo_campo_perde_metade_do_fator_e_nao_ganha_aviso():
+def test_outra_subarea_do_mesmo_campo_fica_abaixo_da_nota_minima_com_aviso():
     perfil_web = perfil(habilidades=["Python", "Java"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
-    resultado = resultado_da(extracao(areas_da_vaga=["infraestrutura_redes"]), perfil_web)
+    resultado = resultado_da(
+        extracao(habilidades_obrigatorias=["Python", "Java"], areas_da_vaga=["suporte_tecnico"]),
+        perfil_web,
+    )
 
-    assert resultado.nota == 59
-    assert resultado.avisos_objetivos == []
+    assert resultado.nota == 35
+    assert resultado.avisos_objetivos == ["Fora das suas áreas de interesse"]
 
 
 def test_vaga_de_outro_campo_perde_o_fator_inteiro_e_ganha_aviso():
@@ -250,7 +253,7 @@ def test_vaga_sem_area_reconhecida_tambem_respeita_o_teto_de_65():
     assert resultado.avisos_objetivos == []
 
 
-def test_match_total_de_habilidades_fora_do_interesse_fica_limitado_a_65():
+def test_match_total_de_habilidades_fora_do_interesse_fica_abaixo_da_nota_minima():
     perfil_web = perfil(habilidades=["SQL"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
@@ -263,11 +266,11 @@ def test_match_total_de_habilidades_fora_do_interesse_fica_limitado_a_65():
         perfil_web,
     )
 
-    assert resultado.nota == 65
+    assert resultado.nota == 35
     assert "Fora das suas áreas de interesse" in resultado.avisos_objetivos
 
 
-def test_area_recusada_zera_o_interesse_e_limita_a_65_com_aviso():
+def test_area_recusada_zera_o_interesse_e_fica_abaixo_da_nota_minima_com_aviso():
     candidato = perfil(habilidades=["Python"])
     candidato.areas_recusadas = [AreaDeInteresse.DADOS_IA]
 
@@ -275,7 +278,7 @@ def test_area_recusada_zera_o_interesse_e_limita_a_65_com_aviso():
         extracao(habilidades_obrigatorias=["Python"], areas_da_vaga=["dados_ia"]), candidato
     )
 
-    assert resultado.nota <= 65
+    assert resultado.nota == 35
     assert resultado.avisos_objetivos == ["Área que você recusou nos últimos dias: Dados e IA"]
 
 
@@ -823,17 +826,38 @@ def test_office_e_idioma_diferenciam_perfis_fora_de_computacao():
     assert incompleto.requisitos_nao_atendidos == ["Microsoft Excel", "Inglês"]
 
 
-def test_outra_subarea_do_mesmo_campo_nao_fica_presa_ao_teto_de_65():
+def test_vaga_de_outro_campo_fica_abaixo_da_nota_minima():
     perfil_web = perfil(habilidades=["SQL"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
     resultado = resultado_da(
-        extracao(habilidades_obrigatorias=["SQL"], areas_da_vaga=["infraestrutura_redes"]),
+        extracao(habilidades_obrigatorias=["SQL"], areas_da_vaga=["rotinas_administrativas"]),
         perfil_web,
+    )
+
+    assert resultado.nota == 35
+
+
+def test_vaga_que_cobre_a_subarea_marcada_e_outra_nao_e_filtrada():
+    perfil_dados = perfil(habilidades=["SQL"])
+    perfil_dados.areas_de_interesse = [AreaDeInteresse.DADOS_IA]
+
+    resultado = resultado_da(
+        extracao(habilidades_obrigatorias=["SQL"], areas_da_vaga=["suporte_tecnico", "dados_ia"]),
+        perfil_dados,
     )
 
     assert resultado.nota > 65
     assert resultado.avisos_objetivos == []
+
+
+def test_vaga_sem_subarea_reconhecida_continua_com_teto_de_65_para_quem_tem_interesses():
+    perfil_web = perfil(habilidades=["SQL"])
+    perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
+
+    resultado = resultado_da(extracao(habilidades_obrigatorias=["SQL"]), perfil_web)
+
+    assert resultado.nota == 65
 
 
 def test_subarea_marcada_ainda_vence_outra_subarea_do_mesmo_campo():
@@ -849,11 +873,11 @@ def test_subarea_marcada_ainda_vence_outra_subarea_do_mesmo_campo():
     )
 
 
-def test_programa_aberto_a_varias_formacoes_com_subarea_do_campo_nao_ganha_aviso():
+def test_programa_aberto_a_varias_formacoes_com_a_subarea_marcada_nao_ganha_aviso():
     perfil_web = perfil(habilidades=["Python", "Java"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
-    aberto = extracao(area_da_vaga=None, areas_da_vaga=["dados_ia"])
-    do_campo = extracao(area_da_vaga="computacao", areas_da_vaga=["dados_ia"])
+    aberto = extracao(area_da_vaga=None, areas_da_vaga=["desenvolvimento_web"])
+    do_campo = extracao(area_da_vaga="computacao", areas_da_vaga=["desenvolvimento_web"])
 
     assert resultado_da(aberto, perfil_web).avisos_objetivos == []
     assert resultado_da(aberto, perfil_web).nota >= resultado_da(do_campo, perfil_web).nota - 5
@@ -864,7 +888,7 @@ def test_curso_desconhecido_com_interesses_ainda_reconhece_o_proprio_campo():
     exotico.curso = "Curso Que Ninguém Tem"
     exotico.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
-    resultado = resultado_da(extracao(areas_da_vaga=["dados_ia"]), exotico)
+    resultado = resultado_da(extracao(areas_da_vaga=["desenvolvimento_web"]), exotico)
 
     assert "Fora das suas áreas de interesse" not in resultado.avisos_objetivos
 
