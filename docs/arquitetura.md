@@ -295,7 +295,10 @@ Com mais de uma fonte, a mesma vaga pode chegar duas vezes. `filtering/duplicata
 cidade normalizados e fica com a versão **mais completa**: quem informa modalidade ganha; depois,
 a cópia de fonte que só entrega trecho (a Jooble) perde para a de outra fonte; empate →
 descrição mais longa. Empresa sem nome ("Empresa não informada", "Confidencial") não distingue
-anúncio algum, então nesse caso a chave leva também a descrição. Não precisa de IA para isso — é a mesma vaga, a nota seria a mesma; o
+anúncio algum, então nesse caso a chave leva também a descrição; desde 30/11/2026 essa vaga sai
+no pré-filtro. Título igual sem o sufixo de estado (" - RJ") e mesma cidade, com a mesma empresa
+identificada, também é a mesma vaga quando um lado é trecho da Jooble ou curto demais para
+comparar a descrição. Não precisa de IA para isso — é a mesma vaga, a nota seria a mesma; o
 que muda é a informação que chega ao extrator.
 
 `Vaga.modalidade` é opcional: a Adzuna não a informa. O pré-filtro decide pelo campo quando

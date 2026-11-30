@@ -303,8 +303,11 @@ Composto continua com fontes que responderam; falha se nenhuma responder.
 Une duplicatas e filtra republicações, incluindo histórico recente do usuário.
 
 **Condições e limites:** Une mesmo título, empresa e cidade com estado; com empresa não informada ou
-confidencial, exige também a mesma descrição. "C#", "C++" e "C" são títulos diferentes. Agência com
-nome que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas distintas.
+confidencial, exige também a mesma descrição. "C#", "C++" e "C" são títulos diferentes. O sufixo de
+estado no fim do título (" - RJ") não separa a vaga, e o trecho da Jooble com o mesmo título,
+cidade e empresa é a mesma vaga da Adzuna ou de um envio anterior (30/11/2026). Agência com nome
+que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas distintas, e agência que
+republica com o próprio nome a vaga de outra empresa ainda chega duas vezes.
 
 **Código de referência:** `radar/filtering/duplicatas.py`.
 
@@ -312,6 +315,8 @@ nome que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas d
 
 Regras de estágio, área do curso, localização e elegibilidade reduzem candidatos à IA. Vaga
 exclusiva para PCD sai para quem respondeu que não é PCD; vaga afirmativa para vários grupos fica.
+Vaga sem empresa identificada ("Empresa não informada", "Confidencial") sai para todos desde
+30/11/2026.
 Vaga de título genérico fica para quem tem o curso citado com contexto de formação na descrição,
 inclusive depois de rótulo como "Cursos aceitos:" ou "Formação acadêmica:".
 
@@ -355,6 +360,12 @@ tem o registro e segue a descrição do dia.
 
 Python compara curso, período, habilidades, área, interesses e logística.
 
+**Condições e limites:** Só entra na mensagem vaga com nota 60 ou mais (era 40 até 30/11/2026).
+Ficam em 35, abaixo do corte: curso de outra área, período abaixo do mínimo, vaga fora das áreas
+de interesse marcadas (inclusive outra subárea do mesmo campo) e previsão de formatura fora da
+janela pedida pela vaga, quando a duração do curso é conhecida. Ficam em 30: modalidade
+incompatível (presencial para quem é remoto e remota para quem é presencial) e vaga de outra cidade
+que não declara trabalho remoto. Para quem é de computação, "informática" conta como atendida.
 **Código de referência:** `radar/matching/avaliacoes.py`, `compatibilidade.py`.
 
 #### 10. Histórico por perfil

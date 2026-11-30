@@ -235,6 +235,20 @@ Qualidade das recomendações:
 - **Abertas desde a quarta rodada (09/09):** refiltrar depois do enriquecimento as vagas que o
   pré-filtro cortou recuperaria os ~7% de vagas remotas que só dizem isso depois dos 500
   caracteres da Adzuna; "Banco de Talentos" não é vaga aberta e chega como estágio.
+- **Limpeza do motor de 30/11 a conferir.** Sete regras saíram da avaliação manual dos 279
+  envios de 17 a 30/11 ([decisões do motor](decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
+  Falta repetir a mesma avaliação sobre duas semanas de envios depois do merge (sinal: 60% ou
+  mais de aceitáveis ou melhores, contra 33% antes) e conferir no resumo das 07:23 a reextração
+  pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2`.
+- **Área de interesse como filtro esvazia perfil de interesse estreito.** O perfil de
+  Administração que marcou só gestão de projetos ficaria sem nenhuma vaga nos 13 dias medidos, e
+  o cadastro não diz que a área marcada é filtro. Sem decisão: avisar no cadastro para marcar
+  todas as áreas aceitas, ou voltar a meio fator para outra subárea fora de computação.
+- **Formatura só para cursos de duração padrão.** Engenharia de Software, tecnólogos e curso
+  desconhecido ficam sem a regra, e o período do cadastro não avança com o tempo, então a
+  estimativa envelhece com o perfil.
+- **Republicação por agência com outro nome** (Grupo Capacitare com Valia e EDF, Hire Now com
+  BAT) e com outro título ainda chega duas vezes.
 - **Frase de preferência lida como período mínimo** esconde a vaga de quem está antes do período;
   a correção é uma frase no prompt, adiada porque troca `VERSAO_DA_EXTRACAO` e reextrai o cache.
 - **Frontend num arquivo só.** `web/assets/app.js` tem 2.367 linhas com estado compartilhado; a
