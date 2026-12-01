@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from radar.domain.areas import AREA_DA_SUBAREA, area_do_curso
 from radar.domain.models import (
     AreaDeInteresse,
     ExtracaoDaVaga,
@@ -146,3 +147,30 @@ def test_curso_fora_do_catalogo_nao_tem_reserva():
     _, reservadas = reserva({1: ["rotinas_administrativas"]}, sem_area)
 
     assert reservadas == []
+
+
+def test_vaga_de_outro_campo_nao_entra_na_reserva():
+    _, reservadas = reserva({1: ["suporte_tecnico"]}, perfil([AreaDeInteresse.GESTAO_DE_PROJETOS]))
+
+    assert reservadas == []
+
+
+def test_vaga_de_outro_campo_nao_entra_mesmo_com_todas_as_subareas_do_curso_marcadas():
+    todas = [
+        area
+        for area in AreaDeInteresse
+        if AREA_DA_SUBAREA[area.value] == area_do_curso("Administração")
+    ]
+
+    _, reservadas = reserva({1: ["vendas"], 2: ["suporte_tecnico"]}, perfil(todas))
+
+    assert reservadas == []
+
+
+def test_vaga_com_uma_subarea_do_curso_entre_outras_entra_na_reserva():
+    _, reservadas = reserva(
+        {1: ["suporte_tecnico", "rotinas_administrativas"]},
+        perfil([AreaDeInteresse.GESTAO_DE_PROJETOS]),
+    )
+
+    assert [resultado.vaga.id_externo for resultado in reservadas] == ["1"]

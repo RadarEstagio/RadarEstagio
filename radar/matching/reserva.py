@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from radar.domain.areas import COMPUTACAO, area_do_curso
+from radar.domain.areas import AREA_DA_SUBAREA, COMPUTACAO, area_do_curso
 from radar.domain.models import ChaveDaVaga, ExtracaoDaVaga, Perfil, ResultadoMatch, Vaga
 from radar.matching.avaliacoes import AVISO_FORA_DAS_AREAS_DE_INTERESSE
 from radar.matching.regras import aplicar_regras_objetivas
@@ -20,12 +20,14 @@ def reserva_fora_das_areas_de_interesse(
         [list[Vaga], dict[ChaveDaVaga, ExtracaoDaVaga], Perfil], list[ResultadoMatch]
     ],
 ) -> list[ResultadoMatch]:
-    if not perfil.areas_de_interesse or not area_com_reserva(perfil.curso):
+    area = area_do_curso(perfil.curso)
+    if not perfil.areas_de_interesse or area is None or area in AREAS_SEM_RESERVA:
         return []
     fora = [
         resultado.vaga
         for resultado in avaliadas
         if AVISO_FORA_DAS_AREAS_DE_INTERESSE in resultado.avisos_objetivos
+        and tem_subarea_da_area(extracoes[resultado.vaga.chave()], area)
     ]
     if not fora:
         return []
@@ -39,6 +41,8 @@ def reserva_fora_das_areas_de_interesse(
     ]
 
 
-def area_com_reserva(curso: str) -> bool:
-    area = area_do_curso(curso)
-    return area is not None and area not in AREAS_SEM_RESERVA
+def tem_subarea_da_area(extracao: ExtracaoDaVaga, area: str) -> bool:
+    return any(
+        AREA_DA_SUBAREA.get(subarea.strip().casefold()) == area
+        for subarea in extracao.areas_da_vaga
+    )
