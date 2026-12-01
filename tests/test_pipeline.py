@@ -670,6 +670,24 @@ def test_aplica_o_prefiltro_antes_de_avaliar():
     assert [resultado.vaga.id_externo for resultado in selecionadas] == ["1"]
 
 
+def test_resumo_conta_os_descartes_do_prefiltro_por_motivo_em_cada_perfil():
+    repositorio = RepositorioFalso([usuario(), usuario(ID_OUTRO_USUARIO, chat_id="456")])
+    vagas = [vaga(1), vaga(2, titulo="Estágio Python Pleno"), vaga(3, titulo="Analista de Dados")]
+
+    resumo = executar(
+        ColetorFalso(vagas),
+        ExtratorFalso({"1": 70}),
+        NotificadorFalso(),
+        repositorio,
+        parametros(),
+        AGORA_DE_TESTE,
+        PontuadorFalso({"1": 70}),
+    )
+
+    assert resumo.pares_do_prefiltro == 6
+    assert resumo.descartes_do_prefiltro == {"exige_senioridade": 2, "nao_e_estagio": 2}
+
+
 def test_mesma_vaga_em_duas_fontes_e_avaliada_e_enviada_uma_vez():
     da_adzuna = vaga(1)
     da_gupy = vaga(2).model_copy(update={"fonte": "gupy", "empresa": "Empresa 1"})
