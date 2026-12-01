@@ -694,7 +694,7 @@ def test_cadastro_diz_que_area_marcada_e_filtro_e_que_presencial_nao_recebe_remo
     html = (RAIZ / "web/index.html").read_text()
 
     assert "Chegam as vagas das áreas que você marcar" in html
-    assert "até 3 do seu curso, com aviso" in html
+    assert "fora de computação, num dia sem nenhuma delas, chegam até 3 do seu curso" in html
     assert "Só chegam vagas das áreas que você marcar." not in html
     assert "ganham prioridade; fora delas, a nota cai" not in html
     assert "Vagas remotas, de qualquer lugar, só entram se você não escolher presencial." in html
