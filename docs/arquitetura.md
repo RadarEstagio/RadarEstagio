@@ -39,7 +39,8 @@ radar/
   collectors/    de onde vêm as vagas (um por fonte + composto) → cumpre ColetorDeVagas
   filtering/     dedupe e regras baratas antes da IA
   matching/      IA: prompt, cliente, lotes    → cumpre ExtratorDeVagas
-                 pontuação determinística      → compatibilidade.py, avaliacoes.py
+                 pontuação determinística      → compatibilidade.py, avaliacoes.py,
+                 regras.py, reserva.py
   notification/  formatar e enviar a mensagem  → cumpre Notificador
   storage/       usuários, notas e envios      → cumpre Repositorio (Postgres ou memória)
   pipeline.py    orquestra; sem lógica própria
@@ -343,8 +344,9 @@ Regras para não afetar quem já usa:
 - **Avaliação gravada antes do envio.** `guardar_avaliacoes` roda antes de chamar o Telegram e
   `registrar_envios` roda depois: uma falha de entrega não descarta o que a IA já custou, e o
   dia seguinte não reavalia as mesmas vagas.
-- **Todo dia tem mensagem, mas nenhuma é vazia.** Sem vaga aprovada, o estudante recebe que
-  nada compatível apareceu e que a busca volta amanhã; o porquê e o aviso depois de dias de
+- **Todo dia tem mensagem, mas nenhuma é vazia.** Sem vaga aprovada nem vaga da reserva do dia
+  vazio (fora de computação, até 3 de outra subárea do curso), o estudante recebe que nada
+  compatível apareceu e que a busca volta amanhã; o porquê e o aviso depois de dias de
   silêncio estão nas [decisões do motor](decisoes-do-motor.md#qualidade-da-mensagem-e-do-pré-filtro).
 - **Recusas seguidas pausam o perfil.** Cada recusa do destinatário (403, ou o 400 que o nomeia)
   incrementa `perfis.falhas_de_envio`; ao atingir `FALHAS_DE_ENVIO_ATE_PAUSAR` o perfil sai de

@@ -123,7 +123,8 @@ sem a tabela ou fora do ar não derruba a execução: a cota segue sem saldo e o
 mês só com o diário; cada cidade nova soma até 10. `rodar` e `testar-local` usam a cota;
 `coletar` e `avaliar` respeitam o limite por minuto, mas não gravam o uso. A entrega imediata
 (`rodar --perfil`) coleta só para o perfil atendido e não pode gastar a reserva do diário:
-10 páginas × (1 + cidades de busca) × buscas, calculada pelos usuários ativos (20 em 12/09).
+10 páginas × (1 + cidades de busca) × buscas, calculada pelos usuários ativos (20 em 12/09),
+mais 30 quando algum perfil aceita trabalho remoto, pelas buscas por frase de 01/12.
 Sem essa reserva, vínculos feitos entre 21h e 07:23 esgotavam o dia antes do diário. Cota
 zerada antes da primeira busca vira erro de coleta e aviso de operação, nunca "nenhuma vaga".
 O "hoje" da cota é o dia em UTC, que vira às 21h de Brasília. **Depois que o diário do dia UTC
@@ -724,7 +725,8 @@ título.
 ## Qualidade da mensagem e do pré-filtro
 
 - `NOTA_MINIMA` (padrão 55 desde 01/12/2026, 60 em 30/11 e 40 antes; ver a
-  [limpeza](#limpeza-pela-avaliação-dos-envios-30112026)) corta vagas fracas da mensagem. Sem aprovadas, o estudante recebe
+  [limpeza](#limpeza-pela-avaliação-dos-envios-30112026)) corta vagas fracas da mensagem. Sem
+  aprovadas, e sem a [reserva do dia vazio](#ajustes-antes-do-merge-01122026), o estudante recebe
   que nada compatível apareceu e que a busca volta amanhã: silêncio total pareceria serviço
   morto. Depois de `DIAS_DE_SILENCIO_ATE_AVISAR` dias sem nenhuma recomendação, e no máximo uma
   vez por período, a mesma mensagem ganha um parágrafo sugerindo ampliar cidade ou modalidade —
@@ -1562,7 +1564,7 @@ A simulação deixava o perfil de computação do Rio com vaga em 3 dos 13 dias,
 com nenhuma. O limite não é a nota: em 13 dias a coleta trouxe 479 vagas novas no total, e 31
 passaram no pré-filtro para Engenharia de Software no Rio. A Adzuna tinha 166 vagas de estágio no
 Rio nos 3 dias anteriores, de todas as áreas, e o diário já pegava quase todas ("estagiário" e
-"estágio" dão a mesma contagem). Das cotas, o diário usava de 25 a 40 das 250 requisições diárias
+"estágio" dão a mesma contagem). Das cotas, o diário usava de 24 a 40 das 250 requisições diárias
 da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
 
 - **Nota mínima 55** (era 60). Na avaliação de 30/11, a faixa de 50 a 59 teve 17 de 37 vagas boas
@@ -1571,8 +1573,10 @@ da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
 - **Busca de estágio remoto no país** (`FRASES_DE_TRABALHO_REMOTO` em `collectors/adzuna.py`):
   quando algum perfil não é presencial, a Adzuna faz mais três buscas nacionais com os termos da
   busca dirigida e a frase "home office", "100% remoto" ou "trabalho remoto" (`what_phrase`),
-  depois das buscas por cidade e da nacional, então são as primeiras a ficar de fora quando a cota
-  acaba. A busca nacional dirigida lê 500 de cerca de 2.100 vagas de computação em 3 dias, e as
+  depois das buscas por cidade e da nacional. São complementares: param antes de pedir além do
+  saldo, e falha de rede ou HTTP nelas fica no log, sem marcar a coleta como incompleta (marcar
+  seguraria a mensagem de todo perfil sem vaga aprovada, presencial inclusive). A reserva que a
+  entrega imediata guarda para o diário soma as 30 páginas delas. A busca nacional dirigida lê 500 de cerca de 2.100 vagas de computação em 3 dias, e as
   remotas de verdade ficavam de fora: em 01/12, REHAGRO (análise de dados, home office), Poliedro
   (dados educacionais, local "Brasil") e CIEE (privacidade de dados, "Brasil") não tinham sido
   coletadas. A palavra solta "remoto" (`what_and="estágio remoto"`) foi medida e descartada: das
@@ -1583,10 +1587,14 @@ da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
   pré-filtro. A Jooble ficou como estava, sem medição equivalente.
 - **Reserva do dia vazio** (`matching/reserva.py`): quando a pessoa marcou áreas e nenhuma vaga
   delas passou na nota mínima, e a mensagem não foi segurada por extração ou coleta incompletas,
-  até 3 vagas de outra subárea (`QUANTIDADE_DA_RESERVA`) são reavaliadas como se ela não tivesse
-  marcado área, com os mesmos limites objetivos, e vão com o aviso "Fora das áreas que você
-  marcou". Área recusada e vaga sem subárea reconhecida não entram, e a avaliação gravada da vaga
-  enviada é a da reserva. É o que resolve o perfil de Administração: 16 das 19 vagas boas dele eram
+  até 3 vagas (`QUANTIDADE_DA_RESERVA`, nunca mais que `QUANTIDADE_VAGAS_ENVIADAS`) de outra
+  subárea da área do curso são reavaliadas como se ela não tivesse marcado área, com os mesmos
+  limites objetivos, e vão com o aviso "Fora das áreas que você marcou". A vaga precisa ter ao
+  menos uma subárea da área do curso: sem isso, a auditoria mostrou vendas para Direito e suporte
+  de TI para Administração com nota 56, e quem marcasse todas as subáreas do curso só receberia
+  outro campo. Área recusada e vaga sem subárea reconhecida não entram, e a avaliação gravada da
+  vaga enviada é a da reserva. O aviso não é gravado no banco; o log do diário lista fonte e id
+  de cada vaga que veio pela reserva. É o que resolve o perfil de Administração: 16 das 19 vagas boas dele eram
   de rotina administrativa, fora da única área marcada. **Computação fica sem reserva**
   (`AREAS_SEM_RESERVA`), e curso fora do catálogo também: na primeira versão, a simulação mandou 13
   vagas de reserva aos dois perfis de computação, 10 lixo e 3 fracas (suporte, redes e telecom para
@@ -1596,12 +1604,12 @@ da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
 
 **Efeito combinado**, simulado com o código desta branch sobre os 279 envios julgados, dia a dia
 e por perfil, com a extração guardada (sem os campos de formatura, que dependem da reextração) e
-a deduplicação contra o que a simulação já tinha mandado: ficam 100 envios, 68% aceitáveis ou
+a deduplicação contra o que a simulação já tinha mandado: ficam 94 envios, 69% aceitáveis ou
 melhores (eram 33%). O perfil de computação do Rio recebe 12 vagas em 6 dos 13 dias, 10 úteis e
-nenhuma lixo; o de Administração, 25 pela reserva em 12 dias, 15 úteis e 4 lixo (o "RH
-voluntário", dois anúncios vazios do Caderno Nacional e uma repetição da Cocari, que passariam
-também pelo fluxo normal); o de
-Direito, 18 em 8 de 9 dias, 16 úteis. Com nota mínima 60 e a reserva seriam 75 envios e 72%. A
+nenhuma lixo; o de Administração, 19 pela reserva em 11 dias, 12 úteis e 3 lixo (dois anúncios
+vazios do Caderno Nacional e uma repetição da Cocari, que passariam também pelo fluxo normal); o
+de Direito, 18 em 8 de 9 dias, 16 úteis. Com nota mínima 60 seriam 70 envios e 74%, e o de
+Administração cairia para 8 dias com vaga. A
 simulação só vê as vagas que foram enviadas: candidata que ficou abaixo de 40 com as regras antigas
 e passaria agora não aparece, e a busca remota não entra.
 

@@ -238,12 +238,13 @@ Qualidade das recomendações:
 - **Limpeza do motor de 30/11 a conferir.** Sete regras saíram da avaliação manual dos 279
   envios de 17 a 30/11 ([decisões do motor](decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
   Falta repetir a mesma avaliação sobre duas semanas de envios depois do merge (sinal: 60% ou
-  mais de aceitáveis ou melhores, contra 33% antes; a simulação de 01/12 deu 68%) e conferir no resumo das 07:23 a reextração
+  mais de aceitáveis ou melhores, contra 33% antes; a simulação de 01/12 deu 69%) e conferir no resumo das 07:23 a reextração
   pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2`.
 - **Reserva do dia vazio (01/12).** Resolveu o perfil de Administração de interesse estreito (de 0
-  para vaga em 12 dos 13 dias na simulação), mas mandou 4 lixo em 25. Computação ficou sem
-  reserva; as outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir
-  na avaliação depois do merge, separando as vagas que vieram pela reserva.
+  para vaga em 11 dos 13 dias na simulação), com 3 lixo em 19. Computação ficou sem reserva; as
+  outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir na
+  avaliação depois do merge, separando as vagas que vieram pela reserva: o aviso não vai para o
+  banco, então a lista está só no log do diário (o Actions guarda 90 dias).
 - **Busca remota (01/12) sem medição de produção.** Três buscas nacionais por frase na Adzuna;
   quantas vagas novas trazem, quantas passam no pré-filtro e quanto custam de extração só se vê no
   resumo dos próximos diários. A Jooble não ganhou busca equivalente.

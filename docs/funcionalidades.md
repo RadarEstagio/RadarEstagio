@@ -271,7 +271,8 @@ recusada na configuração), no máximo 25 requisições por
 minuto e parada no limite do dia, da semana ou do mês; buscas consideram a cidade de cada perfil presencial, híbrido ou
 indiferente e a maior cidade da região imediata dela. Perfil remoto não acrescenta cidade à busca.
 Quando algum perfil não é presencial, a Adzuna faz também três buscas nacionais por "home office",
-"100% remoto" e "trabalho remoto", depois das outras (01/12/2026).
+"100% remoto" e "trabalho remoto", depois das outras (01/12/2026); falha nelas fica no log e não
+torna a coleta incompleta.
 
 **Código de referência:** `radar/collectors/`.
 
