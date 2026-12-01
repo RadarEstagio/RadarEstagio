@@ -926,6 +926,19 @@ def test_diario_corta_a_vaga_do_emprego_pt_antes_da_ia_e_relata_no_resumo(
     assert "0 páginas de anúncio não lidas" in saida
 
 
+def test_diario_relata_no_resumo_quanto_o_prefiltro_descartou(
+    httpx_mock: HTTPXMock, monkeypatch: pytest.MonkeyPatch
+):
+    rodar_com_as_paginas_dos_anuncios(
+        httpx_mock,
+        monkeypatch,
+        {"9101": pagina_do_sourcestack(), "9102": pagina_do_sourcestack()},
+    )
+
+    resumo = mensagens_para(httpx_mock, CHAT_DE_OPERACAO)[-1]
+    assert any(linha.startswith("Pré-filtro (vaga × perfil): ") for linha in resumo.splitlines())
+
+
 def test_diario_descarta_as_vagas_cuja_pagina_nao_informa_a_origem_e_avisa(
     httpx_mock: HTTPXMock, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
 ):

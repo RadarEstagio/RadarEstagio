@@ -410,6 +410,33 @@ def test_resumo_da_execucao_traz_os_numeros_da_operacao():
     assert "Requisições ao avaliador: 18" in texto
 
 
+def test_resumo_mostra_os_descartes_do_prefiltro_por_motivo_na_ordem_recebida():
+    texto = formatar_resumo_da_execucao(
+        MOMENTO_DE_TESTE,
+        5,
+        4,
+        17,
+        1706,
+        2,
+        pares_do_prefiltro=6620,
+        descartes_do_prefiltro={"fora_da_area_do_curso": 4100, "nao_e_estagio": 2300},
+    )
+
+    linhas = texto.splitlines()
+    inicio = linhas.index("Pré-filtro (vaga × perfil): 6.400 de 6.620 descartados")
+    assert linhas[inicio + 1 : inicio + 3] == [
+        "– fora_da_area_do_curso: 4.100",
+        "– nao_e_estagio: 2.300",
+    ]
+    assert "⚠️" not in texto
+
+
+def test_resumo_sem_par_no_prefiltro_nao_fala_do_prefiltro():
+    texto = formatar_resumo_da_execucao(MOMENTO_DE_TESTE, 0, 0, 0, 0, 0)
+
+    assert "Pré-filtro" not in texto
+
+
 def test_resumo_mostra_quem_ja_tinha_sido_atendido_hoje_so_quando_ha():
     com = formatar_resumo_da_execucao(MOMENTO_DE_TESTE, 1, 1, 7, 40, 1, ja_atendidos_hoje=3)
     sem = formatar_resumo_da_execucao(MOMENTO_DE_TESTE, 4, 4, 28, 40, 1)
