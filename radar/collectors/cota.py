@@ -37,8 +37,8 @@ class CotaDeRequisicoes:
         self._momentos.append(agora)
         self.requisicoes += 1
 
-    def tem_saldo(self) -> bool:
-        return self.requisicoes < self._saldo
+    def tem_saldo(self, requisicoes: int = 1) -> bool:
+        return self.requisicoes + requisicoes <= self._saldo
 
     def esgotar(self) -> None:
         self._saldo = self.requisicoes

@@ -7,7 +7,7 @@ import httpx
 
 from radar.collectors.cota import CotaDeRequisicoes, CotaEsgotada
 from radar.collectors.errors import ColetaIncompleta, ErroDeColeta
-from radar.collectors.tentativas import requisitar_com_tentativas
+from radar.collectors.tentativas import TENTATIVAS_POR_REQUISICAO, requisitar_com_tentativas
 from radar.domain.models import Vaga
 from radar.settings import Settings
 
@@ -91,15 +91,18 @@ class ColetorAdzuna:
         return list(vagas_por_id.values())
 
     def _buscar_vagas_remotas(self, vagas_por_id: dict[str, Vaga]) -> None:
-        try:
-            for frase in self._frases_remotas:
+        for frase in self._frases_remotas:
+            if not self._cota.tem_saldo(TENTATIVAS_POR_REQUISICAO):
+                logger.warning("Busca remota da Adzuna pulada a partir de %r: sem saldo", frase)
+                return
+            try:
                 self._guardar(self._buscar_regiao(None, self._buscas[0], frase), vagas_por_id)
-        except (CotaEsgotada, ErroDeColeta) as erro:
-            logger.warning(
-                "Busca remota da Adzuna interrompida com %d vagas: %s",
-                len(vagas_por_id),
-                str(erro) or "cota esgotada",
-            )
+            except (CotaEsgotada, ErroDeColeta) as erro:
+                logger.warning(
+                    "Busca remota da Adzuna por %r interrompida: %s",
+                    frase,
+                    str(erro) or "cota esgotada",
+                )
 
     def _guardar(self, itens: Iterable[dict], vagas_por_id: dict[str, Vaga]) -> None:
         for item in itens:
@@ -111,7 +114,7 @@ class ColetorAdzuna:
         self, cidade: str | None, termos: str, frase: str | None = None
     ) -> Iterator[dict]:
         for pagina in range(1, LIMITE_DE_PAGINAS_POR_REGIAO + 1):
-            if frase and not self._cota.tem_saldo():
+            if frase and not self._cota.tem_saldo(TENTATIVAS_POR_REQUISICAO):
                 return
             resultados = self._buscar_pagina(pagina, cidade, termos, frase)
             yield from resultados
