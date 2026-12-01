@@ -2957,6 +2957,7 @@ def usuario_de_projetos() -> Usuario:
 def rodar_com_areas(
     areas_por_vaga: dict[str, list[str]],
     nota_minima: int = 55,
+    quantidade: int = 7,
     repositorio: RepositorioFalso | None = None,
     habilidades: tuple[str, ...] = ("Excel",),
 ):
@@ -2967,7 +2968,7 @@ def rodar_com_areas(
         ExtratorComAreas(areas_por_vaga, habilidades),
         notificador,
         repositorio,
-        parametros(nota_minima=nota_minima),
+        parametros(nota_minima=nota_minima, quantidade=quantidade),
         AGORA_DE_TESTE,
     )
     enviadas = resumo.enviadas_por_usuario.get(ID_USUARIO, [])
@@ -3057,3 +3058,22 @@ class ExtratorComComputacao(ExtratorComAreas):
             )
             for extracao in super().extrair(vagas)
         ]
+
+
+def test_reserva_respeita_a_quantidade_de_vagas_da_mensagem():
+    enviadas, _, _ = rodar_com_areas(
+        {str(numero): ["rotinas_administrativas"] for numero in range(1, 6)}, quantidade=1
+    )
+
+    assert len(enviadas) == 1
+
+
+def test_log_da_reserva_nomeia_as_vagas_enviadas(caplog: pytest.LogCaptureFixture):
+    with caplog.at_level("INFO", logger="radar.pipeline"):
+        rodar_com_areas({"1": ["rotinas_administrativas"]})
+
+    linhas = [
+        registro.getMessage() for registro in caplog.records if "reserva" in registro.getMessage()
+    ]
+    assert linhas
+    assert "adzuna:1" in linhas[0]

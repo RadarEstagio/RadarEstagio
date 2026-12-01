@@ -774,12 +774,14 @@ def selecionar_da_reserva(
     repositorio: Repositorio,
 ) -> list[Recomendacao]:
     reserva = reserva_fora_das_areas_de_interesse(novas, extracoes, usuario.perfil, pontuador)
-    selecionadas = selecionar(reserva, QUANTIDADE_DA_RESERVA, parametros.nota_minima)
+    quantidade = min(QUANTIDADE_DA_RESERVA, parametros.quantidade)
+    selecionadas = selecionar(reserva, quantidade, parametros.nota_minima)
     if selecionadas:
         logger.info(
-            "usuário %s: %d vagas fora das áreas marcadas no dia sem vaga delas",
+            "usuário %s: %d vagas pela reserva, fora das áreas marcadas: %s",
             trecho_do_id(usuario.id),
             len(selecionadas),
+            ", ".join(item.resultado.vaga.identidade() for item in selecionadas),
         )
         gravar_avaliacoes(
             repositorio,
