@@ -2918,3 +2918,99 @@ def test_pagina_nao_lida_de_vaga_de_outro_perfil_nao_segura_quem_ficou_sem_vaga(
     assert notificador.chats == ["123"]
     assert "Nenhuma vaga nova" in notificador.textos[0]
     assert resumo.mensagens_seguradas_pela_coleta_incompleta == 1
+
+
+class ExtratorComAreas(ExtratorFalso):
+    def __init__(
+        self, areas_por_vaga: dict[str, list[str]], habilidades: tuple[str, ...] = ("Python",)
+    ) -> None:
+        super().__init__({})
+        self._areas_por_vaga = areas_por_vaga
+        self._habilidades = list(habilidades)
+
+    def extrair(self, vagas: list[Vaga]) -> list[ExtracaoDaVaga]:
+        return [
+            ExtracaoDaVaga(
+                id_vaga=vaga.identidade(),
+                area_da_vaga="computacao",
+                areas_da_vaga=self._areas_por_vaga[vaga.id_externo],
+                cursos_aceitos=["Engenharia de Software"],
+                habilidades_obrigatorias=self._habilidades,
+            )
+            for vaga in vagas
+        ]
+
+
+def usuario_de_dados() -> Usuario:
+    interessado = usuario()
+    perfil = interessado.perfil.model_copy(
+        update={"areas_de_interesse": [AreaDeInteresse.DADOS_IA]}
+    )
+    return interessado.model_copy(update={"perfil": perfil})
+
+
+def rodar_com_areas(
+    areas_por_vaga: dict[str, list[str]],
+    nota_minima: int = 55,
+    repositorio: RepositorioFalso | None = None,
+    habilidades: tuple[str, ...] = ("Python",),
+):
+    notificador = NotificadorFalso()
+    repositorio = repositorio or RepositorioFalso([usuario_de_dados()])
+    resumo = executar(
+        ColetorFalso([vaga(int(numero)) for numero in areas_por_vaga]),
+        ExtratorComAreas(areas_por_vaga, habilidades),
+        notificador,
+        repositorio,
+        parametros(nota_minima=nota_minima),
+        AGORA_DE_TESTE,
+    )
+    enviadas = resumo.enviadas_por_usuario.get(ID_USUARIO, [])
+    return [item.resultado for item in enviadas], notificador, repositorio
+
+
+def test_dia_sem_vaga_das_areas_marcadas_manda_as_do_curso_com_aviso():
+    enviadas, notificador, _ = rodar_com_areas({"1": ["suporte_tecnico"]})
+
+    assert [resultado.vaga.id_externo for resultado in enviadas] == ["1"]
+    assert "Fora das áreas que você marcou" in notificador.textos[0]
+    assert "Nenhuma vaga nova compatível" not in notificador.textos[0]
+
+
+def test_dia_com_vaga_das_areas_marcadas_nao_usa_a_reserva():
+    enviadas, notificador, _ = rodar_com_areas({"1": ["dados_ia"], "2": ["suporte_tecnico"]})
+
+    assert [resultado.vaga.id_externo for resultado in enviadas] == ["1"]
+    assert "Fora das áreas que você marcou" not in notificador.textos[0]
+
+
+def test_reserva_manda_no_maximo_tres_vagas():
+    enviadas, _, _ = rodar_com_areas({str(numero): ["suporte_tecnico"] for numero in range(1, 6)})
+
+    assert len(enviadas) == 3
+
+
+def test_reserva_abaixo_da_nota_minima_vira_aviso_de_nenhuma_vaga():
+    enviadas, notificador, _ = rodar_com_areas(
+        {"1": ["suporte_tecnico"]}, nota_minima=90, habilidades=("Rust",)
+    )
+
+    assert enviadas == []
+    assert "Nenhuma vaga nova compatível" in notificador.textos[0]
+
+
+def test_avaliacao_gravada_da_vaga_da_reserva_e_a_nota_enviada():
+    gravadas: list[ResultadoMatch] = []
+
+    class RepositorioQueGuardaAsNotas(RepositorioFalso):
+        def guardar_avaliacoes(self, usuario, avaliadas, modelo) -> None:
+            gravadas.extend(avaliadas)
+            super().guardar_avaliacoes(usuario, avaliadas, modelo)
+
+    enviadas, _, _ = rodar_com_areas(
+        {"1": ["suporte_tecnico"]}, repositorio=RepositorioQueGuardaAsNotas([usuario_de_dados()])
+    )
+
+    assert [resultado.nota for resultado in gravadas if resultado.vaga.id_externo == "1"][
+        -1
+    ] == enviadas[0].nota
