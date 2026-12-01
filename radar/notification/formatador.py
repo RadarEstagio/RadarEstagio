@@ -181,6 +181,8 @@ def formatar_resumo_da_execucao(
     paginas_de_anuncio_lidas: int = 0,
     paginas_de_anuncio_sem_origem: int = 0,
     paginas_de_anuncio_nao_lidas: int = 0,
+    pares_do_prefiltro: int = 0,
+    descartes_do_prefiltro: dict[str, int] | None = None,
     jooble_hoje: int | None = None,
     jooble_limite: int | None = None,
     jooble_esgotada: bool = False,
@@ -198,6 +200,8 @@ def formatar_resumo_da_execucao(
     ]
     if ja_atendidos_hoje:
         linhas.append(f"Já atendidos hoje, fora desta execução: {ja_atendidos_hoje}")
+    if pares_do_prefiltro:
+        linhas.extend(linhas_do_prefiltro(pares_do_prefiltro, descartes_do_prefiltro or {}))
     if vagas_de_origem_bloqueada:
         linhas.append(f"Vagas descartadas por virem do emprego.pt: {vagas_de_origem_bloqueada}")
     if vagas_sem_origem_identificada:
@@ -286,6 +290,18 @@ def formatar_resumo_da_execucao(
     if banco_em_bytes is not None and banco_limite:
         linhas.extend(linhas_do_tamanho_do_banco(banco_em_bytes, banco_limite))
     return "\n".join(linhas)
+
+
+def linhas_do_prefiltro(pares: int, descartes_por_motivo: dict[str, int]) -> list[str]:
+    descartados = sum(descartes_por_motivo.values())
+    return [
+        f"Pré-filtro (vaga × perfil): {formatar_milhar(descartados)} de "
+        f"{formatar_milhar(pares)} descartados",
+        *(
+            f"– {escape(motivo)}: {formatar_milhar(total)}"
+            for motivo, total in descartes_por_motivo.items()
+        ),
+    ]
 
 
 def linha_dos_perfis(rotulo: str, perfis: list[UUID]) -> str:
