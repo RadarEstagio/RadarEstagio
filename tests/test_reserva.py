@@ -27,23 +27,33 @@ def vaga(numero: int) -> Vaga:
     )
 
 
-def extracao(numero: int, areas: list[str]) -> ExtracaoDaVaga:
+CURSO_DE_ADMINISTRACAO = ("administracao", "Administração", "Excel")
+CURSO_DE_COMPUTACAO = ("computacao", "Engenharia de Software", "Python")
+
+
+def extracao(
+    numero: int, areas: list[str], curso: tuple[str, str, str] = CURSO_DE_ADMINISTRACAO
+) -> ExtracaoDaVaga:
+    area, nome, habilidade = curso
     return ExtracaoDaVaga(
         id_vaga=vaga(numero).identidade(),
-        area_da_vaga="computacao",
+        area_da_vaga=area,
         areas_da_vaga=areas,
-        cursos_aceitos=["Engenharia de Software"],
-        habilidades_obrigatorias=["Python"],
+        cursos_aceitos=[nome],
+        habilidades_obrigatorias=[habilidade],
     )
 
 
 def perfil(
-    interesses: list[AreaDeInteresse], recusadas: list[AreaDeInteresse] | None = None
+    interesses: list[AreaDeInteresse],
+    recusadas: list[AreaDeInteresse] | None = None,
+    curso: tuple[str, str, str] = CURSO_DE_ADMINISTRACAO,
 ) -> Perfil:
+    _, nome, habilidade = curso
     return Perfil(
-        curso="Engenharia de Software",
-        periodo=4,
-        habilidades=["Python"],
+        curso=nome,
+        periodo=1,
+        habilidades=[habilidade],
         cidade="Rio de Janeiro, RJ",
         modalidade=Modalidade.REMOTO,
         areas_de_interesse=interesses,
@@ -51,10 +61,15 @@ def perfil(
     )
 
 
-def reserva(areas_por_vaga: dict[int, list[str]], perfil_do_teste: Perfil):
+def reserva(
+    areas_por_vaga: dict[int, list[str]],
+    perfil_do_teste: Perfil,
+    curso: tuple[str, str, str] = CURSO_DE_ADMINISTRACAO,
+):
     vagas = [vaga(numero) for numero in areas_por_vaga]
     extracoes = {
-        vaga(numero).chave(): extracao(numero, areas) for numero, areas in areas_por_vaga.items()
+        vaga(numero).chave(): extracao(numero, areas, curso)
+        for numero, areas in areas_por_vaga.items()
     }
     novas = aplicar_regras_objetivas(
         pontuar_vagas(vagas, extracoes, perfil_do_teste), perfil_do_teste
@@ -65,7 +80,9 @@ def reserva(areas_por_vaga: dict[int, list[str]], perfil_do_teste: Perfil):
 
 
 def test_vaga_de_outra_subarea_volta_com_a_nota_do_curso_e_o_aviso_da_reserva():
-    novas, reservadas = reserva({1: ["suporte_tecnico"]}, perfil([AreaDeInteresse.DADOS_IA]))
+    novas, reservadas = reserva(
+        {1: ["rotinas_administrativas"]}, perfil([AreaDeInteresse.GESTAO_DE_PROJETOS])
+    )
 
     assert novas[0].nota == 35
     assert [resultado.vaga.id_externo for resultado in reservadas] == ["1"]
@@ -75,31 +92,57 @@ def test_vaga_de_outra_subarea_volta_com_a_nota_do_curso_e_o_aviso_da_reserva():
 
 
 def test_vaga_das_areas_marcadas_e_vaga_sem_area_reconhecida_nao_entram_na_reserva():
-    _, reservadas = reserva({1: ["dados_ia"], 2: []}, perfil([AreaDeInteresse.DADOS_IA]))
+    _, reservadas = reserva(
+        {1: ["gestao_de_projetos"], 2: []}, perfil([AreaDeInteresse.GESTAO_DE_PROJETOS])
+    )
 
     assert reservadas == []
 
 
 def test_area_recusada_nao_volta_pela_reserva():
     _, reservadas = reserva(
-        {1: ["suporte_tecnico"]},
-        perfil([AreaDeInteresse.DADOS_IA], recusadas=[AreaDeInteresse.SUPORTE_TECNICO]),
+        {1: ["rotinas_administrativas"]},
+        perfil(
+            [AreaDeInteresse.GESTAO_DE_PROJETOS],
+            recusadas=[AreaDeInteresse.ROTINAS_ADMINISTRATIVAS],
+        ),
     )
 
     assert reservadas == []
 
 
 def test_perfil_sem_areas_marcadas_nao_tem_reserva():
-    _, reservadas = reserva({1: ["suporte_tecnico"]}, perfil([]))
+    _, reservadas = reserva({1: ["rotinas_administrativas"]}, perfil([]))
 
     assert reservadas == []
 
 
 def test_reserva_mantem_os_limites_objetivos_da_vaga():
-    presencial = perfil([AreaDeInteresse.DADOS_IA]).model_copy(
+    presencial = perfil([AreaDeInteresse.GESTAO_DE_PROJETOS]).model_copy(
         update={"modalidade": Modalidade.PRESENCIAL}
     )
 
-    _, reservadas = reserva({1: ["suporte_tecnico"]}, presencial)
+    _, reservadas = reserva({1: ["rotinas_administrativas"]}, presencial)
 
     assert reservadas[0].nota == 30
+
+
+def test_computacao_nao_tem_reserva_porque_outra_subarea_e_outra_profissao():
+    novas, reservadas = reserva(
+        {1: ["suporte_tecnico"]},
+        perfil([AreaDeInteresse.DADOS_IA], curso=CURSO_DE_COMPUTACAO),
+        CURSO_DE_COMPUTACAO,
+    )
+
+    assert novas[0].nota == 35
+    assert reservadas == []
+
+
+def test_curso_fora_do_catalogo_nao_tem_reserva():
+    sem_area = perfil([AreaDeInteresse.GESTAO_DE_PROJETOS]).model_copy(
+        update={"curso": "Curso Que Ninguém Conhece"}
+    )
+
+    _, reservadas = reserva({1: ["rotinas_administrativas"]}, sem_area)
+
+    assert reservadas == []
