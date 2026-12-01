@@ -778,10 +778,9 @@ def selecionar_da_reserva(
     selecionadas = selecionar(reserva, quantidade, parametros.nota_minima)
     if selecionadas:
         logger.info(
-            "usuário %s: %d vagas pela reserva, fora das áreas marcadas: %s",
+            "usuário %s: %d vagas pela reserva, fora das áreas marcadas",
             trecho_do_id(usuario.id),
             len(selecionadas),
-            ", ".join(item.resultado.vaga.identidade() for item in selecionadas),
         )
         gravar_avaliacoes(
             repositorio,

@@ -3068,12 +3068,11 @@ def test_reserva_respeita_a_quantidade_de_vagas_da_mensagem():
     assert len(enviadas) == 1
 
 
-def test_log_da_reserva_nomeia_as_vagas_enviadas(caplog: pytest.LogCaptureFixture):
+def test_log_da_reserva_conta_as_vagas_sem_nomear_nenhuma(caplog: pytest.LogCaptureFixture):
     with caplog.at_level("INFO", logger="radar.pipeline"):
         rodar_com_areas({"1": ["rotinas_administrativas"]})
 
-    linhas = [
-        registro.getMessage() for registro in caplog.records if "reserva" in registro.getMessage()
-    ]
+    linhas = [r.getMessage() for r in caplog.records if "reserva" in r.getMessage()]
     assert linhas
-    assert "adzuna:1" in linhas[0]
+    assert "1 vagas pela reserva" in linhas[0]
+    assert "adzuna" not in linhas[0]
