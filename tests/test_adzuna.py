@@ -207,6 +207,61 @@ def test_vaga_da_busca_remota_que_ja_veio_na_nacional_aparece_uma_vez(httpx_mock
     assert [vaga.id_externo for vaga in vagas] == ["1", "2"]
 
 
+def test_falha_na_busca_remota_nao_torna_a_coleta_incompleta(httpx_mock: HTTPXMock):
+    def responder(requisicao: httpx.Request) -> httpx.Response:
+        if "what_phrase" in requisicao.url.params:
+            return httpx.Response(500)
+        return httpx.Response(200, json={"results": [item(1)]})
+
+    httpx_mock.add_callback(responder, is_reusable=True)
+    with httpx.Client() as cliente_http:
+        vagas = ColetorAdzuna(
+            settings_de_teste(),
+            cliente_http,
+            esperar=lambda _: None,
+            termos=TERMOS_DE_BUSCA,
+            busca_remota=True,
+        ).coletar()
+
+    assert [vaga.id_externo for vaga in vagas] == ["1"]
+
+
+def test_busca_remota_nao_esgota_a_cota_que_as_outras_buscas_deixaram_no_fim(
+    httpx_mock: HTTPXMock,
+):
+    httpx_mock.add_response(json={"results": [item(1)]}, is_reusable=True)
+    cota = CotaDaAdzuna(saldo=1, esperar=lambda _: None)
+    with httpx.Client() as cliente_http:
+        vagas = ColetorAdzuna(
+            settings_de_teste(),
+            cliente_http,
+            termos=TERMOS_DE_BUSCA,
+            busca_remota=True,
+            cota=cota,
+        ).coletar()
+
+    assert [vaga.id_externo for vaga in vagas] == ["1"]
+    assert len(httpx_mock.get_requests()) == 1
+    assert not cota.esgotada
+
+
+def test_busca_remota_para_no_meio_quando_a_cota_acaba(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(json={"results": [item(1)]})
+    httpx_mock.add_response(json={"results": [item(2)]})
+    cota = CotaDaAdzuna(saldo=2, esperar=lambda _: None)
+    with httpx.Client() as cliente_http:
+        vagas = ColetorAdzuna(
+            settings_de_teste(),
+            cliente_http,
+            termos=TERMOS_DE_BUSCA,
+            busca_remota=True,
+            cota=cota,
+        ).coletar()
+
+    assert [vaga.id_externo for vaga in vagas] == ["1", "2"]
+    assert not cota.esgotada
+
+
 def test_saldo_curto_busca_a_cidade_do_perfil_antes_da_nacional(httpx_mock: HTTPXMock):
     httpx_mock.add_response(json=pagina_cheia(1), is_reusable=True)
     cota = CotaDaAdzuna(saldo=2, esperar=lambda _: None)

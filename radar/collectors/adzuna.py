@@ -70,17 +70,16 @@ class ColetorAdzuna:
     def coletar(self) -> list[Vaga]:
         vagas_por_id: dict[str, Vaga] = {}
         try:
-            for cidade, termos, frase in self._todas_as_buscas():
-                for item in self._buscar_regiao(cidade, termos, frase):
-                    vaga = converter_ou_ignorar(item)
-                    if vaga is not None:
-                        vagas_por_id.setdefault(vaga.id_externo, vaga)
+            for cidade in (*self._cidades, None):
+                for termos in self._buscas:
+                    self._guardar(self._buscar_regiao(cidade, termos), vagas_por_id)
         except CotaEsgotada:
             if not vagas_por_id:
                 raise ErroDeColeta("Cota da Adzuna esgotada antes da primeira busca") from None
             logger.warning(
                 "Cota da Adzuna esgotada; a coleta parou com %d vagas", len(vagas_por_id)
             )
+            return list(vagas_por_id.values())
         except ErroDeColeta as erro:
             if not vagas_por_id:
                 raise
@@ -88,19 +87,32 @@ class ColetorAdzuna:
                 "Coleta da Adzuna interrompida com %d vagas: %s", len(vagas_por_id), erro
             )
             raise ColetaIncompleta(str(erro), list(vagas_por_id.values())) from erro
+        self._buscar_vagas_remotas(vagas_por_id)
         return list(vagas_por_id.values())
 
-    def _todas_as_buscas(self) -> list[tuple[str | None, str, str | None]]:
-        por_regiao = [
-            (cidade, termos, None) for cidade in (*self._cidades, None) for termos in self._buscas
-        ]
-        remotas = [(None, self._buscas[0], frase) for frase in self._frases_remotas]
-        return por_regiao + remotas
+    def _buscar_vagas_remotas(self, vagas_por_id: dict[str, Vaga]) -> None:
+        try:
+            for frase in self._frases_remotas:
+                self._guardar(self._buscar_regiao(None, self._buscas[0], frase), vagas_por_id)
+        except (CotaEsgotada, ErroDeColeta) as erro:
+            logger.warning(
+                "Busca remota da Adzuna interrompida com %d vagas: %s",
+                len(vagas_por_id),
+                str(erro) or "cota esgotada",
+            )
+
+    def _guardar(self, itens: Iterable[dict], vagas_por_id: dict[str, Vaga]) -> None:
+        for item in itens:
+            vaga = converter_ou_ignorar(item)
+            if vaga is not None:
+                vagas_por_id.setdefault(vaga.id_externo, vaga)
 
     def _buscar_regiao(
         self, cidade: str | None, termos: str, frase: str | None = None
     ) -> Iterator[dict]:
         for pagina in range(1, LIMITE_DE_PAGINAS_POR_REGIAO + 1):
+            if frase and not self._cota.tem_saldo():
+                return
             resultados = self._buscar_pagina(pagina, cidade, termos, frase)
             yield from resultados
             if len(resultados) < RESULTADOS_POR_PAGINA:
