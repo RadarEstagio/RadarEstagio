@@ -1573,10 +1573,12 @@ da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
 - **Busca de estágio remoto no país** (`FRASES_DE_TRABALHO_REMOTO` em `collectors/adzuna.py`):
   quando algum perfil não é presencial, a Adzuna faz mais três buscas nacionais com os termos da
   busca dirigida e a frase "home office", "100% remoto" ou "trabalho remoto" (`what_phrase`),
-  depois das buscas por cidade e da nacional. São complementares: param antes de pedir além do
-  saldo, e falha de rede ou HTTP nelas fica no log, sem marcar a coleta como incompleta (marcar
-  seguraria a mensagem de todo perfil sem vaga aprovada, presencial inclusive). A reserva que a
-  entrega imediata guarda para o diário soma as 30 páginas delas. A busca nacional dirigida lê 500 de cerca de 2.100 vagas de computação em 3 dias, e as
+  depois das buscas por cidade e da nacional. São complementares: cada página só é pedida com saldo
+  para todas as tentativas (`TENTATIVAS_POR_REQUISICAO`), para a nova tentativa não marcar a cota
+  como esgotada; falha de rede ou HTTP numa frase fica no log, não pula as outras e não marca a
+  coleta como incompleta (marcar seguraria a mensagem de todo perfil sem vaga aprovada, presencial
+  inclusive); a frase pulada por falta de saldo também fica no log. A reserva que a entrega
+  imediata guarda para o diário soma as 30 páginas delas. A busca nacional dirigida lê 500 de cerca de 2.100 vagas de computação em 3 dias, e as
   remotas de verdade ficavam de fora: em 01/12, REHAGRO (análise de dados, home office), Poliedro
   (dados educacionais, local "Brasil") e CIEE (privacidade de dados, "Brasil") não tinham sido
   coletadas. A palavra solta "remoto" (`what_and="estágio remoto"`) foi medida e descartada: das
@@ -1593,8 +1595,11 @@ da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
   menos uma subárea da área do curso: sem isso, a auditoria mostrou vendas para Direito e suporte
   de TI para Administração com nota 56, e quem marcasse todas as subáreas do curso só receberia
   outro campo. Área recusada e vaga sem subárea reconhecida não entram, e a avaliação gravada da
-  vaga enviada é a da reserva. O aviso não é gravado no banco; o log do diário lista fonte e id
-  de cada vaga que veio pela reserva. É o que resolve o perfil de Administração: 16 das 19 vagas boas dele eram
+  vaga enviada é a da reserva. O aviso não é gravado no banco, e o log do diário só conta
+  as vagas da reserva: o log do Actions é público, e listar as vagas ligaria o trecho do id de um
+  usuário ao que recebeu (área, cidade e, com vaga exclusiva para PCD, a resposta sobre
+  deficiência). Na avaliação, as vagas da reserva são as enviadas sem nenhuma subárea marcada no
+  perfil, enquanto as áreas do perfil não mudarem. É o que resolve o perfil de Administração: 16 das 19 vagas boas dele eram
   de rotina administrativa, fora da única área marcada. **Computação fica sem reserva**
   (`AREAS_SEM_RESERVA`), e curso fora do catálogo também: na primeira versão, a simulação mandou 13
   vagas de reserva aos dois perfis de computação, 10 lixo e 3 fracas (suporte, redes e telecom para

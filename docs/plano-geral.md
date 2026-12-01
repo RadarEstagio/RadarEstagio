@@ -244,7 +244,8 @@ Qualidade das recomendações:
   para vaga em 11 dos 13 dias na simulação), com 3 lixo em 19. Computação ficou sem reserva; as
   outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir na
   avaliação depois do merge, separando as vagas que vieram pela reserva: o aviso não vai para o
-  banco, então a lista está só no log do diário (o Actions guarda 90 dias).
+  banco nem para o log, que é público; elas são as enviadas sem subárea marcada no perfil, o que
+  só vale enquanto o perfil não mudar as áreas.
 - **Busca remota (01/12) sem medição de produção.** Três buscas nacionais por frase na Adzuna;
   quantas vagas novas trazem, quantas passam no pré-filtro e quanto custam de extração só se vê no
   resumo dos próximos diários. A Jooble não ganhou busca equivalente.
