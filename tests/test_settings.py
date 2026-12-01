@@ -166,8 +166,8 @@ def test_sem_database_url_nao_usa_banco():
     assert not settings.usa_banco()
 
 
-def test_nota_minima_padrao_e_60():
-    assert Settings(_env_file=None, **configuracao_base(avaliador="agy")).nota_minima == 60
+def test_nota_minima_padrao_e_55():
+    assert Settings(_env_file=None, **configuracao_base(avaliador="agy")).nota_minima == 55
 
 
 def test_busca_vagas_dos_ultimos_3_dias_por_padrao():
