@@ -2,9 +2,15 @@ import logging
 from datetime import UTC, date, datetime, time, timedelta
 
 from radar.collectors import jooble
-from radar.collectors.adzuna import LIMITE_DE_PAGINAS_POR_REGIAO, CotaDaAdzuna, saldo_da_adzuna
+from radar.collectors.adzuna import (
+    FRASES_DE_TRABALHO_REMOTO,
+    LIMITE_DE_PAGINAS_POR_REGIAO,
+    CotaDaAdzuna,
+    saldo_da_adzuna,
+)
 from radar.collectors.cota import CotaDeRequisicoes
 from radar.collectors.factory import (
+    alguem_aceita_trabalho_remoto,
     cidades_de_interesse,
     ha_curso_desconhecido,
     termos_de_interesse,
@@ -73,7 +79,8 @@ def diario_ja_rodou(repositorio: RepositorioDeAvaliacoes, dia: date) -> bool:
 def reserva_do_diario(usuarios: list[Usuario]) -> int:
     regioes = 1 + len(cidades_de_interesse(usuarios))
     buscas = 2 if termos_de_interesse(usuarios) and ha_curso_desconhecido(usuarios) else 1
-    return LIMITE_DE_PAGINAS_POR_REGIAO * regioes * buscas
+    remotas = len(FRASES_DE_TRABALHO_REMOTO) if alguem_aceita_trabalho_remoto(usuarios) else 0
+    return LIMITE_DE_PAGINAS_POR_REGIAO * (regioes * buscas + remotas)
 
 
 def reserva_do_diario_na_jooble(usuarios: list[Usuario]) -> int:
