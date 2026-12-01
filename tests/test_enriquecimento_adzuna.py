@@ -206,6 +206,18 @@ def test_url_que_o_httpx_recusa_mantem_a_descricao_da_api(httpx_mock: HTTPXMock,
     assert "InvalidURL" in caplog.text
 
 
+@pytest.mark.parametrize("status", [404, 429, 503])
+def test_pagina_que_responde_com_erro_registra_o_codigo_http(
+    httpx_mock: HTTPXMock, caplog, status: int
+):
+    httpx_mock.add_response(url="https://www.adzuna.com.br/details/5862521726", status_code=status)
+
+    with httpx.Client() as cliente, caplog.at_level(logging.WARNING):
+        EnriquecedorDeDescricoes(cliente).enriquecer([vaga_truncada()])
+
+    assert f"5862521726 da Adzuna: HTTP {status}" in caplog.text
+
+
 def test_descricao_lida_da_pagina_chega_sem_nul(httpx_mock: HTTPXMock):
     httpx_mock.add_response(
         url="https://www.adzuna.com.br/details/5862521726",
