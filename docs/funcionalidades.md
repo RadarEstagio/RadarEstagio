@@ -270,6 +270,9 @@ Adzuna por padrão (a Gupy saiu em 12/09 pelos termos de uso, e desde 16/11 `gup
 recusada na configuração), no máximo 25 requisições por
 minuto e parada no limite do dia, da semana ou do mês; buscas consideram a cidade de cada perfil presencial, híbrido ou
 indiferente e a maior cidade da região imediata dela. Perfil remoto não acrescenta cidade à busca.
+Quando algum perfil não é presencial, a Adzuna faz também três buscas nacionais por "home office",
+"100% remoto" e "trabalho remoto", depois das outras (01/12/2026); falha nelas fica no log e não
+torna a coleta incompleta.
 
 **Código de referência:** `radar/collectors/`.
 
@@ -303,8 +306,12 @@ Composto continua com fontes que responderam; falha se nenhuma responder.
 Une duplicatas e filtra republicações, incluindo histórico recente do usuário.
 
 **Condições e limites:** Une mesmo título, empresa e cidade com estado; com empresa não informada ou
-confidencial, exige também a mesma descrição. "C#", "C++" e "C" são títulos diferentes. Agência com
-nome que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas distintas.
+confidencial, exige também a mesma descrição. "C#", "C++" e "C" são títulos diferentes. O sufixo de
+estado no fim do título (" - RJ") não separa a vaga, e o trecho da Jooble ou o anúncio com menos de
+20 palavras, com o mesmo título, cidade e empresa, é a mesma vaga da Adzuna ou de um envio anterior,
+desde que o título tenha ao menos duas palavras além de "estágio" e preposições (30/11/2026). Agência com nome
+que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas distintas, e agência que
+republica com o próprio nome a vaga de outra empresa ainda chega duas vezes.
 
 **Código de referência:** `radar/filtering/duplicatas.py`.
 
@@ -312,6 +319,8 @@ nome que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas d
 
 Regras de estágio, área do curso, localização e elegibilidade reduzem candidatos à IA. Vaga
 exclusiva para PCD sai para quem respondeu que não é PCD; vaga afirmativa para vários grupos fica.
+Vaga sem empresa identificada ("Empresa não informada", "Confidencial") sai para todos desde
+30/11/2026.
 Vaga de título genérico fica para quem tem o curso citado com contexto de formação na descrição,
 inclusive depois de rótulo como "Cursos aceitos:" ou "Formação acadêmica:".
 
@@ -355,7 +364,17 @@ tem o registro e segue a descrição do dia.
 
 Python compara curso, período, habilidades, área, interesses e logística.
 
-**Código de referência:** `radar/matching/avaliacoes.py`, `compatibilidade.py`.
+**Condições e limites:** Só entra na mensagem vaga com nota 55 ou mais (40 até 30/11/2026, 60 em
+30/11).
+Ficam em 35, abaixo do corte: curso de outra área, período abaixo do mínimo, vaga fora das áreas
+de interesse marcadas (inclusive outra subárea do mesmo campo) e previsão de formatura fora da
+janela pedida pela vaga, quando a duração do curso é conhecida. Ficam em 30: modalidade
+incompatível (presencial para quem é remoto e remota para quem é presencial) e vaga de outra cidade
+que não declara trabalho remoto. Para quem é de computação, "informática" conta como atendida.
+Num dia sem nenhuma vaga das áreas marcadas, até 3 de outra subárea do curso chegam com a nota de
+quem não marcou área e o aviso "Fora das áreas que você marcou"; computação fica sem essa reserva
+(01/12/2026).
+**Código de referência:** `radar/matching/avaliacoes.py`, `compatibilidade.py`, `reserva.py`.
 
 #### 10. Histórico por perfil
 

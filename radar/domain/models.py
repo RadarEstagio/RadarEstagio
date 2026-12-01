@@ -1,3 +1,4 @@
+import re
 import unicodedata
 from datetime import date, datetime
 from enum import StrEnum
@@ -20,6 +21,8 @@ class Modalidade(StrEnum):
 AreaDeInteresse = StrEnum("AreaDeInteresse", {valor.upper(): valor for valor in SUBAREAS})
 PRIMEIRO_PERIODO = 1
 ULTIMO_PERIODO_PLAUSIVEL = 12
+PADRAO_ANO_E_MES = re.compile(r"(20\d\d)-(\d\d)")
+MESES_DO_ANO = 12
 
 
 class NivelCompatibilidade(StrEnum):
@@ -73,6 +76,8 @@ class ExtracaoDaVaga(BaseModel):
     cursos_aceitos: list[str] = Field(default_factory=list)
     aceita_qualquer_curso: bool = False
     periodo_minimo: int | None = None
+    formatura_a_partir_de: str | None = None
+    formatura_ate: str | None = None
     experiencia_minima_anos: int | None = None
     experiencia_desejavel: bool = False
     habilidades_obrigatorias: list[str] = Field(default_factory=list)
@@ -106,6 +111,16 @@ class ExtracaoDaVaga(BaseModel):
             return None
         area = normalizar(valor)
         return area if area in AREAS_POR_NOME else None
+
+    @field_validator("formatura_a_partir_de", "formatura_ate", mode="before")
+    @classmethod
+    def reconhecer_ano_e_mes(cls, valor: object) -> str | None:
+        if not isinstance(valor, str):
+            return None
+        encontrado = PADRAO_ANO_E_MES.fullmatch(valor.strip())
+        if encontrado is None or not 1 <= int(encontrado.group(2)) <= MESES_DO_ANO:
+            return None
+        return encontrado.group(0)
 
     @field_validator("periodo_minimo")
     @classmethod

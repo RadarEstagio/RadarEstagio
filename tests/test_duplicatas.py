@@ -477,3 +477,159 @@ def test_mesma_vaga_na_mesma_cidade_por_duas_fontes_continua_sendo_uma_so():
 
     assert len(restantes) == 1
     assert restantes[0].fonte == "gupy"
+
+
+TRECHO_DA_JOOBLE = (
+    "...apoio às rotinas do time de dados, construção de painéis em Power BI, manutenção de "
+    "bases no SQL Server, documentação de indicadores e contato com as áreas de negócio para "
+    "levantar as necessidades de cada relatório semanal."
+)
+
+
+@pytest.mark.parametrize(
+    ("titulo_enviado", "titulo_novo"),
+    [
+        ("Estagiário em Banco de Dados", "Estagiário em Banco de Dados - SP"),
+        ("ESTAGIARIO DE TELECOM", "ESTAGIARIO DE TELECOM - RJ"),
+        ("Estágio de Direito - RJ", "Estágio de Direito - RJ - RJ"),
+        ("Estágio em Dados – SP", "Estágio em Dados"),
+    ],
+)
+def test_sufixo_de_estado_no_titulo_nao_separa_a_republicacao(
+    titulo_enviado: str, titulo_novo: str
+):
+    enviada = vaga(titulo_enviado, "Hyperativa", descricao=ANUNCIO)
+    republicada = vaga(titulo_novo, "Hyperativa", descricao=ANUNCIO_COM_SALARIO, numero=2)
+
+    assert remover_republicacoes_de([republicada], [enviada]) == []
+
+
+@pytest.mark.parametrize("titulo", ["Estágio - TI", "Estágio em Dados - Remoto", "Estágio PA"])
+def test_final_do_titulo_que_nao_e_estado_continua_valendo(titulo: str):
+    enviada = vaga("Estágio", "Hyperativa", descricao=ANUNCIO)
+    outra = vaga(titulo, "Hyperativa", descricao=ANUNCIO_COM_SALARIO, numero=2)
+
+    assert remover_republicacoes_de([outra], [enviada]) == [outra]
+
+
+@pytest.mark.parametrize(
+    ("empresa_enviada", "empresa_nova"),
+    [
+        ("Porto", "Porto"),
+        ("TransUnion LLC", "TransUnion"),
+        ("Álamo Engenharia S/A", "Alamo Engenharia"),
+    ],
+)
+def test_trecho_da_jooble_da_mesma_empresa_e_titulo_e_a_vaga_ja_enviada(
+    empresa_enviada: str, empresa_nova: str
+):
+    enviada = vaga("Estágio em Governança de Dados", empresa_enviada, descricao=ANUNCIO)
+    trecho = vaga(
+        "Estágio em Governança de Dados",
+        empresa_nova,
+        fonte="jooble",
+        descricao=TRECHO_DA_JOOBLE,
+        numero=2,
+    )
+
+    assert remover_republicacoes_de([trecho], [enviada]) == []
+    assert remover_republicacoes_de([enviada], [trecho]) == []
+
+
+def test_trecho_da_jooble_e_a_mesma_vaga_da_adzuna_na_mesma_execucao():
+    completa = vaga("Pessoa Estagiária de BI", "WPP Media", descricao=ANUNCIO)
+    trecho = vaga(
+        "Pessoa Estagiária de BI - SP",
+        "WPP Media",
+        fonte="jooble",
+        descricao=TRECHO_DA_JOOBLE,
+        numero=2,
+    )
+
+    assert remover_duplicatas([trecho, completa]) == [completa]
+
+
+def test_trecho_da_jooble_de_outra_empresa_com_o_mesmo_titulo_continua():
+    enviada = vaga("Estágio em Administração", "Vistorias Rio", descricao=ANUNCIO)
+    trecho = vaga(
+        "Estágio em Administração",
+        "Engenharia Rio",
+        fonte="jooble",
+        descricao=TRECHO_DA_JOOBLE,
+        numero=2,
+    )
+
+    assert remover_republicacoes_de([trecho], [enviada]) == [trecho]
+
+
+def test_mesma_agencia_e_titulo_com_descricoes_completas_diferentes_continua():
+    enviada = vaga("Estágio em Administração", "Fundação Mudes", descricao=ANUNCIO)
+    outra = vaga("Estágio em Administração", "Fundação Mudes", descricao=OUTRO_ANUNCIO, numero=2)
+
+    assert remover_republicacoes_de([outra], [enviada]) == [outra]
+
+
+@pytest.mark.parametrize("empresa", ["Empresa não informada", "Confidencial"])
+def test_empresa_sem_nome_nao_torna_o_trecho_a_mesma_vaga(empresa: str):
+    enviada = vaga("Estágio em Governança de Dados", empresa, descricao=ANUNCIO)
+    trecho = vaga(
+        "Estágio em Governança de Dados",
+        empresa,
+        fonte="jooble",
+        descricao=TRECHO_DA_JOOBLE,
+        numero=2,
+    )
+
+    assert remover_republicacoes_de([trecho], [enviada]) == [trecho]
+
+
+def test_empresa_de_uma_palavra_generica_nao_casa_com_outra_que_comeca_igual():
+    enviada = vaga("Estágio em Governança de Dados", "Grupo", descricao=ANUNCIO)
+    trecho = vaga(
+        "Estágio em Governança de Dados",
+        "Grupo Kriativa",
+        fonte="jooble",
+        descricao=TRECHO_DA_JOOBLE,
+        numero=2,
+    )
+
+    assert remover_republicacoes_de([trecho], [enviada]) == [trecho]
+
+
+def test_anuncio_curto_demais_para_comparar_da_mesma_empresa_e_titulo_e_a_mesma_vaga():
+    enviada = vaga("Estágio em Administração Financeira", "Cocari", descricao=ANUNCIO)
+    curta = vaga(
+        "Estágio em Administração Financeira", "Cocari", descricao="Vaga de estágio.", numero=2
+    )
+
+    assert remover_republicacoes_de([curta], [enviada]) == []
+
+
+@pytest.mark.parametrize(
+    "sem_nome",
+    [
+        vaga("Estágio em TI", "Empresa não informada", descricao=ANUNCIO_COM_SALARIO + " Extra."),
+        vaga(
+            "Estágio em TI",
+            "Confidencial",
+            descricao=ANUNCIO,
+            modalidade=Modalidade.REMOTO,
+            numero=2,
+        ),
+    ],
+)
+def test_copia_com_empresa_identificada_vence_a_copia_sem_nome(sem_nome: Vaga):
+    identificada = vaga("Estágio em TI", "Acme Tecnologia", descricao=ANUNCIO, numero=3)
+
+    assert remover_duplicatas([sem_nome, identificada]) == [identificada]
+    assert remover_duplicatas([identificada, sem_nome]) == [identificada]
+
+
+@pytest.mark.parametrize(
+    "titulo", ["Estágio", "Estagiário de Direito", "Estágio em Administração", "Estagiário TI"]
+)
+def test_titulo_generico_nao_junta_vagas_so_pela_empresa(titulo: str):
+    enviada = vaga(titulo, "Banco Exemplo", descricao="Estágio na área jurídica. Cursando Direito.")
+    outra = vaga(titulo, "Banco Exemplo", descricao=ANUNCIO, numero=2)
+
+    assert remover_republicacoes_de([outra], [enviada]) == [outra]

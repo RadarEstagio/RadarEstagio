@@ -5,7 +5,11 @@ from radar.domain.regioes import Proximidade, proximidade
 LIMITE_MODALIDADE_INCOMPATIVEL = 30
 AVISO_MODALIDADE_INCOMPATIVEL = "Nota limitada a 30: modalidade incompatível"
 AVISO_PRESENCA_EM_OUTRA_CIDADE = "Nota limitada a 30: exige presença em outra cidade"
+AVISO_REMOTO_NAO_DECLARADO = (
+    "Nota limitada a 30: vaga de outra cidade sem trabalho remoto declarado"
+)
 MODALIDADES_COM_PRESENCA = {Modalidade.PRESENCIAL, Modalidade.HIBRIDO}
+MODALIDADES_SEM_REGIME_DECLARADO = {None, Modalidade.INDIFERENTE}
 LIMITE_DESCRICAO_INCOMPLETA = 60
 AVISO_DESCRICAO_INCOMPLETA = (
     "Descrição incompleta: requisitos podem estar ausentes; nota limitada a 60"
@@ -82,13 +86,17 @@ def aviso_sobre_o_publico(vaga: Vaga, publico: PublicoDaVaga) -> str | None:
 
 def limite_de_modalidade(resultado: ResultadoMatch, perfil: Perfil) -> tuple[int, str]:
     modalidade = resultado.vaga.modalidade
-    if modalidade not in MODALIDADES_COM_PRESENCA:
+    if modalidade is Modalidade.REMOTO:
+        if perfil.modalidade is Modalidade.PRESENCIAL:
+            return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_MODALIDADE_INCOMPATIVEL
         return 100, ""
-    if perfil.modalidade is Modalidade.REMOTO:
+    if modalidade in MODALIDADES_COM_PRESENCA and perfil.modalidade is Modalidade.REMOTO:
         return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_MODALIDADE_INCOMPATIVEL
-    if perfil.modalidade is not Modalidade.PRESENCIAL and fora_da_regiao(resultado, perfil):
-        return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_PRESENCA_EM_OUTRA_CIDADE
-    return 100, ""
+    if not fora_da_regiao(resultado, perfil):
+        return 100, ""
+    if modalidade in MODALIDADES_SEM_REGIME_DECLARADO:
+        return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_REMOTO_NAO_DECLARADO
+    return LIMITE_MODALIDADE_INCOMPATIVEL, AVISO_PRESENCA_EM_OUTRA_CIDADE
 
 
 def fora_da_regiao(resultado: ResultadoMatch, perfil: Perfil) -> bool:

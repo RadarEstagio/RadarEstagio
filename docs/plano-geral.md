@@ -235,6 +235,31 @@ Qualidade das recomendações:
 - **Abertas desde a quarta rodada (09/09):** refiltrar depois do enriquecimento as vagas que o
   pré-filtro cortou recuperaria os ~7% de vagas remotas que só dizem isso depois dos 500
   caracteres da Adzuna; "Banco de Talentos" não é vaga aberta e chega como estágio.
+- **Limpeza do motor de 30/11 a conferir.** Sete regras saíram da avaliação manual dos 279
+  envios de 17 a 30/11 ([decisões do motor](decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
+  Falta repetir a mesma avaliação sobre duas semanas de envios depois do merge (sinal: 60% ou
+  mais de aceitáveis ou melhores, contra 33% antes; a simulação de 01/12 deu 69%) e conferir no resumo das 07:23 a reextração
+  pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2`.
+- **Reserva do dia vazio (01/12).** Resolveu o perfil de Administração de interesse estreito (de 0
+  para vaga em 11 dos 13 dias na simulação), com 3 lixo em 19. Computação ficou sem reserva; as
+  outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir na
+  avaliação depois do merge, separando as vagas que vieram pela reserva: o aviso não vai para o
+  banco nem para o log, que é público; elas são as enviadas sem subárea marcada no perfil, o que
+  só vale enquanto o perfil não mudar as áreas.
+- **Busca remota (01/12) sem medição de produção.** Três buscas nacionais por frase na Adzuna;
+  quantas vagas novas trazem, quantas passam no pré-filtro e quanto custam de extração só se vê no
+  resumo dos próximos diários. A Jooble não ganhou busca equivalente.
+- **Volume para computação no Rio.** Mesmo com as mudanças de 01/12, a simulação dá vaga em 6 dos
+  13 dias para Engenharia de Software no Rio: a Adzuna tinha 166 vagas de estágio no Rio em 3 dias,
+  de todas as áreas, e o diário já pegava quase todas. Mais volume aí só vem de fonte nova.
+- **Formatura só para cursos de duração padrão.** Engenharia de Software, tecnólogos e curso
+  desconhecido ficam sem a regra, e o período do cadastro não avança com o tempo, então a
+  estimativa envelhece com o perfil.
+- **Republicação por agência com outro nome** (Grupo Capacitare com Valia e EDF, Hire Now com
+  BAT) e com outro título ainda chega duas vezes.
+- **Vaga que não declara habilidades.** Com cobertura neutra, a nota máxima fica perto de 64 a 66
+  e, com experiência desejável, de 56 a 59: passa na nota mínima 55 (01/12), mas não teria passado
+  na de 60. Medir na avaliação depois do merge se essas vagas são boas.
 - **Frase de preferência lida como período mínimo** esconde a vaga de quem está antes do período;
   a correção é uma frase no prompt, adiada porque troca `VERSAO_DA_EXTRACAO` e reextrai o cache.
 - **Frontend num arquivo só.** `web/assets/app.js` tem 2.367 linhas com estado compartilhado; a

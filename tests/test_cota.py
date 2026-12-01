@@ -5,7 +5,12 @@ from uuid import UUID
 
 import pytest
 
-from radar.collectors.adzuna import LIMITE_POR_MINUTO, CotaDaAdzuna
+from radar.collectors.adzuna import (
+    FRASES_DE_TRABALHO_REMOTO,
+    LIMITE_DE_PAGINAS_POR_REGIAO,
+    LIMITE_POR_MINUTO,
+    CotaDaAdzuna,
+)
 from radar.collectors.cota import CotaDeRequisicoes, CotaEsgotada
 from radar.collectors.errors import ErroDeColeta
 from radar.collectors.jooble import LIMITE_DE_PAGINAS_POR_REGIAO as PAGINAS_POR_REGIAO_NA_JOOBLE
@@ -159,11 +164,21 @@ def test_entrega_imediata_nao_gasta_a_reserva_do_diario():
 
 def test_reserva_do_diario_cobre_todas_as_paginas_de_cada_regiao_e_busca():
     no_rio = usuario_em("Rio de Janeiro, RJ", Modalidade.PRESENCIAL)
-    remoto = usuario_em("Recife, PE", Modalidade.REMOTO, numero=2)
-    sem_area = usuario_em("Recife, PE", Modalidade.REMOTO, curso="Curso Que Não Existe", numero=3)
+    outro_no_rio = usuario_em("Rio de Janeiro, RJ", Modalidade.PRESENCIAL, numero=2)
+    sem_area = usuario_em(
+        "Rio de Janeiro, RJ", Modalidade.PRESENCIAL, curso="Curso Que Não Existe", numero=3
+    )
 
-    assert reserva_do_diario([no_rio, remoto]) == 20
-    assert reserva_do_diario([no_rio, remoto, sem_area]) == 40
+    assert reserva_do_diario([no_rio, outro_no_rio]) == 20
+    assert reserva_do_diario([no_rio, outro_no_rio, sem_area]) == 40
+
+
+def test_reserva_do_diario_cobre_as_buscas_remotas_quando_alguem_aceita_remoto():
+    no_rio = usuario_em("Rio de Janeiro, RJ", Modalidade.PRESENCIAL)
+    remoto = usuario_em("Recife, PE", Modalidade.REMOTO, numero=2)
+    paginas_das_remotas = LIMITE_DE_PAGINAS_POR_REGIAO * len(FRASES_DE_TRABALHO_REMOTO)
+
+    assert reserva_do_diario([no_rio, remoto]) == 20 + paginas_das_remotas
 
 
 DIA_DO_DIARIO = date(2026, 9, 13)

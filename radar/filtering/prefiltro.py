@@ -62,10 +62,25 @@ DIGITOS_DE_UM_NUMERO_DE_ANOS = 4
 PALAVRAS_ANTES_DA_EXIGENCIA = 8
 PALAVRAS_DEPOIS_DA_EXIGENCIA = 4
 PADRAO_FIM_DA_ORACAO = re.compile(r"[.,;](?:\s|$)")
+PADRAO_PALAVRA_DO_NOME = re.compile(r"[a-z0-9]+")
+EMPRESAS_NAO_IDENTIFICADAS = frozenset(
+    {
+        "",
+        "empresa nao informada",
+        "confidencial",
+        "empresa confidencial",
+        "empresa com nome confidencial",
+    }
+)
 
 
 def nao_e_estagio(vaga: Vaga) -> bool:
     return PADRAO_ESTAGIO.search(normalizar(vaga.titulo)) is None
+
+
+def empresa_nao_identificada(vaga: Vaga) -> bool:
+    nome = " ".join(PADRAO_PALAVRA_DO_NOME.findall(normalizar(vaga.empresa)))
+    return nome in EMPRESAS_NAO_IDENTIFICADAS
 
 
 def exige_senioridade(vaga: Vaga) -> bool:
@@ -178,6 +193,7 @@ def modalidade_incompativel(vaga: Vaga, perfil: Perfil) -> bool:
 
 MOTIVOS_DE_DESCARTE = (
     ("nao_e_estagio", lambda vaga, perfil: nao_e_estagio(vaga)),
+    ("empresa_nao_identificada", lambda vaga, perfil: empresa_nao_identificada(vaga)),
     ("exige_senioridade", lambda vaga, perfil: exige_senioridade(vaga)),
     ("exige_pos_graduacao", lambda vaga, perfil: exige_pos_graduacao(vaga)),
     ("exige_ensino_medio", lambda vaga, perfil: exige_ensino_medio(vaga)),

@@ -31,6 +31,8 @@ das revisões de 08 a 10/09, e a regra que cada uma deixou já vale nas seções
 - **Pontuação**
   - [Pontuação: por que os pesos são estes](#pontuação-por-que-os-pesos-são-estes)
   - [Viés conhecido do ranking](#viés-conhecido-do-ranking-03092026)
+  - [Limpeza pela avaliação dos envios](#limpeza-pela-avaliação-dos-envios-30112026), com os
+    [ajustes antes do merge](#ajustes-antes-do-merge-01122026)
 - **Entrega e feedback**
   - [Entrega no Telegram](#entrega-no-telegram-10092026)
   - [Bot bloqueado e pausa por recusa](#bot-bloqueado-e-pausa-por-recusa-15112026)
@@ -121,7 +123,8 @@ sem a tabela ou fora do ar não derruba a execução: a cota segue sem saldo e o
 mês só com o diário; cada cidade nova soma até 10. `rodar` e `testar-local` usam a cota;
 `coletar` e `avaliar` respeitam o limite por minuto, mas não gravam o uso. A entrega imediata
 (`rodar --perfil`) coleta só para o perfil atendido e não pode gastar a reserva do diário:
-10 páginas × (1 + cidades de busca) × buscas, calculada pelos usuários ativos (20 em 12/09).
+10 páginas × (1 + cidades de busca) × buscas, calculada pelos usuários ativos (20 em 12/09),
+mais 30 quando algum perfil aceita trabalho remoto, pelas buscas por frase de 01/12.
 Sem essa reserva, vínculos feitos entre 21h e 07:23 esgotavam o dia antes do diário. Cota
 zerada antes da primeira busca vira erro de coleta e aviso de operação, nunca "nenhuma vaga".
 O "hoje" da cota é o dia em UTC, que vira às 21h de Brasília. **Depois que o diário do dia UTC
@@ -488,13 +491,17 @@ Adzuna sem origem.
 
 **Mensagem e nota.** O trecho curto deixa a vaga com `descricao_completa=False`, então ela leva a
 trava de 60 e o aviso de descrição incompleta. A trava fica acima da nota mínima de 40, então a
-vaga pode ser entregue, atrás de qualquer vaga completa com 61 ou mais. A mensagem diz "Fonte:
+vaga pode ser entregue, atrás de qualquer vaga completa com 61 ou mais. Desde 30/11 a nota mínima
+é 60, e a vaga de trecho só entra quando a nota sem a trava chega a 60
+([limpeza](#limpeza-pela-avaliação-dos-envios-30112026)). A mensagem diz "Fonte:
 Jooble" e o link "Ver vaga em br.jooble.org"; a atribuição "Jobs by Adzuna" só sai em vaga da
 Adzuna. O enriquecimento não lê a página da vaga no site da Jooble, e não pode passar a ler: os
 termos do site proíbem robôs.
 
 **Duplicata entre fontes.** Quando o mesmo anúncio chega das duas fontes, `mais_completa`
-(`filtering/duplicatas.py`) decide em três passos: quem informa modalidade vence; depois, quando
+(`filtering/duplicatas.py`) decide em três passos (quatro desde 30/11/2026, quando a cópia com
+empresa identificada passou a vencer antes de tudo, ver a
+[limpeza](#limpeza-pela-avaliação-dos-envios-30112026)): quem informa modalidade vence; depois, quando
 só uma das cópias vem de fonte que só entrega trecho (`FONTES_QUE_SO_ENTREGAM_TRECHO`, hoje a
 Jooble), vence a outra; por fim, a descrição mais longa. O passo do meio entrou em 16/11: o
 trecho da Jooble, que o enriquecimento nunca completa, vencia a cópia mais curta que a Adzuna já
@@ -549,7 +556,9 @@ pandape.com.br (44). Passaram no pré-filtro, com perfis sintéticos do Rio no 4
 - O bloqueio de republicação entre dias compara as 40 primeiras palavras da descrição. Nas
   sondagens, de 69 a 86 de cada 100 trechos da Jooble começam com reticências, no meio do
   anúncio, e um trecho assim não é reconhecido como a vaga já enviada pela Adzuna (reproduzido
-  com texto sintético). Quantas vagas voltariam por isso não foi medido.
+  com texto sintético). Quantas vagas voltariam por isso não foi medido. Desde 30/11 o trecho da
+  mesma empresa identificada e do mesmo título é tratado como a mesma vaga
+  ([limpeza](#limpeza-pela-avaliação-dos-envios-30112026)).
 - A resposta da Jooble para uma busca sem resultado não foi sondada. `jobs` vazio é coleta vazia;
   resposta sem `jobs` é falha da fonte.
 - `datecreatedfrom` está fora da documentação e pode deixar de funcionar; a barreira que sobra é
@@ -715,7 +724,9 @@ título.
 
 ## Qualidade da mensagem e do pré-filtro
 
-- `NOTA_MINIMA` (padrão 40) corta vagas fracas da mensagem. Sem aprovadas, o estudante recebe
+- `NOTA_MINIMA` (padrão 55 desde 01/12/2026, 60 em 30/11 e 40 antes; ver a
+  [limpeza](#limpeza-pela-avaliação-dos-envios-30112026)) corta vagas fracas da mensagem. Sem
+  aprovadas, e sem a [reserva do dia vazio](#ajustes-antes-do-merge-01122026), o estudante recebe
   que nada compatível apareceu e que a busca volta amanhã: silêncio total pareceria serviço
   morto. Depois de `DIAS_DE_SILENCIO_ATE_AVISAR` dias sem nenhuma recomendação, e no máximo uma
   vez por período, a mesma mensagem ganha um parágrafo sugerindo ampliar cidade ou modalidade —
@@ -1398,7 +1409,9 @@ Pesos em `matching/avaliacoes.py`. O que motivou cada trava:
   mesmo campo do curso vale meio fator e não gera aviso**; vaga de outro campo zera o fator,
   limita a nota a 65 e põe o aviso "Fora das suas áreas de interesse". Vaga sem subárea
   reconhecida também fica com meio fator. Perfil sem interesses não é penalizado, e área recusada
-  no Telegram continua zerando. O nível do meio existe porque punir igual quem marcou "Mercado
+  no Telegram continua zerando. **Revisto em 30/11/2026:** outra subárea do mesmo campo passou a
+  zerar o fator, e as três situações limitam a nota a 35; ver a
+  [limpeza](#limpeza-pela-avaliação-dos-envios-30112026). O nível do meio existe porque punir igual quem marcou "Mercado
   financeiro" e recebeu Contabilidade era mentir no aviso e cobrar duas vezes: estar em outro
   campo já pesa em `PESO_AREA`.
 - **Curso** (02/09/2026): incompatível limita a 35 (abaixo da nota mínima, sai da mensagem) com
@@ -1451,6 +1464,169 @@ Em 10/09/2026 entrou só a parte que era incoerência, não calibração: vaga s
 atendido não passa da cobertura neutra, porque com um requisito só a suavização dava 0,5 a quem
 não atendia nada. O viés de 1 de 1 contra 3 de 5 e o teto por lista (obrigatória não atendida
 com desejável atendido ainda vale 0,5 com peso 80%) continuam dependendo de `vaga_irrelevante`.
+
+## Limpeza pela avaliação dos envios (30/11/2026)
+
+Os 279 envios de 17 a 30/11 (5 perfis, 234 vagas) foram julgados um a um contra o perfil de quem
+recebeu, com uma rubrica fixa: de 70 a 100 boa, de 55 a 69 aceitável, de 40 a 54 fraca e abaixo de
+40 lixo. Quatro avaliadores leram cada vaga uma vez, sem abrir o anúncio original (a página da
+Jooble não pode ser lida, e seguir o `/land/ad/` da Adzuna conta como clique pago); 146 dos 279
+eram trecho, então a nota justa desses tem confiança menor. Resultado: 42 boas, 49 aceitáveis,
+76 fracas e 112 lixo. A nota do Radar teve média 58 e a justa 44, com correlação de 0,5; das 4
+notas de 90 ou mais, 2 eram lixo. No mesmo período houve 1 abertura de vaga e nenhum feedback.
+
+Nenhum peso mudou. A regra mais próxima de calibração é a do interesse (outra subárea foi de meio
+fator para filtro), decidida pela avaliação manual e não por `vaga_irrelevante` real, que não
+houve no período; se o feedback contradisser, é a primeira a rever. São sete regras, uma por
+commit, cada uma com o teste que a reproduz, e cinco correções que a auditoria independente da
+branch encontrou antes do PR:
+
+- **Empresa não identificada sai no pré-filtro** (`empresa_nao_identificada`, motivo de descarte
+  `empresa_nao_identificada`). 72 envios eram "Empresa não informada", nenhum bom; nas vagas
+  guardadas são 1.373 de 6.696. A lista `EMPRESAS_NAO_IDENTIFICADAS` passou para
+  `filtering/prefiltro.py` e ganhou "Empresa com nome confidencial". Como sai antes da extração,
+  também deixa de custar Gemini. Como a deduplicação roda antes do pré-filtro, a cópia com empresa
+  identificada passou a vencer a cópia sem nome da mesma vaga (`mais_completa`); antes disso, a
+  auditoria reproduziu a vaga sumindo inteira quando a cópia sem nome era a mais longa.
+- **A mesma vaga com sufixo de estado ou vinda em trecho é reconhecida.** 61 envios repetiam uma
+  vaga já enviada à mesma pessoa. O sufixo " - RJ", " - SP" (inclusive repetido) sai da chave do
+  anúncio. Com o mesmo título e cidade, a mesma empresa identificada, comparada sem a natureza
+  jurídica (LTDA, LLC, S/A, ME), basta quando um lado é trecho da Jooble ou tem menos de 20
+  palavras, desde que o título tenha pelo menos duas palavras além de "estágio", "estagiário" e
+  preposições (`mesma_vaga`, usada na deduplicação do dia, na comparação com os envios dos últimos
+  30 dias e no "Já vi essa" e "Vaga encerrada" da própria pessoa). Sem a exigência do título, a
+  auditoria mostrou que "Estágio" ou "Estagiário de Direito" de um banco com descrição curta
+  bloqueava por 30 dias toda vaga do banco com esse título. Com as duas descrições completas e diferentes, as vagas continuam distintas: nas
+  6.696 vagas guardadas, juntar mesma empresa e cidade só pela descrição parecida, sem o título,
+  uniu 2.698 pares, entre eles Cesumar "informática" com "direito" e Wilson Sons
+  "infraestrutura" com "desenvolvimento", então essa regra não entrou. Simulado sobre os envios:
+  21 repetidas a mais saem, além das 22 que o corte de empresa sem nome tira, e nenhuma vaga não
+  repetida sai. O sufixo de estado também corta siglas que são outra coisa ("Backend - Go",
+  "Contas - AP"); isso só junta vagas se o resto do título, a cidade e a descrição ou a empresa
+  também baterem. Ficam de fora a vaga
+  republicada por agência com outro nome de empresa (Grupo Capacitare com Valia e EDF, Hire Now
+  com BAT) e a republicada com outro título.
+- **Área de interesse marcada vira filtro.** Outra subárea do mesmo campo deixou de valer meio
+  fator: zera o interesse como outro campo e área recusada, e as três limitam a nota a 35
+  (`LIMITE_FORA_DAS_AREAS_DE_INTERESSE`, era 65), abaixo da nota mínima. Nos envios, 130 eram de
+  outra subárea; para os dois perfis de computação com interesse, nenhuma das 62 foi julgada boa,
+  contra 18 boas em 41 da área marcada. Vaga sem subárea reconhecida segue com meio fator e teto
+  de 65 (`LIMITE_SEM_AREA_RECONHECIDA`), porque ausência não é veto. O custo: o perfil de
+  Administração que marcou só gestão de projetos tinha 5 das 6 boas em rotinas administrativas e
+  passa a recebê-las só se marcar a subárea.
+- **Modalidade.** Vaga remota fica em 30 para perfil presencial, como a presencial já ficava para
+  o remoto. Vaga de outra cidade sem trabalho remoto declarado depois da extração fica em 30 com
+  o aviso "vaga de outra cidade sem trabalho remoto declarado": o pré-filtro a deixava passar por
+  "acesso remoto" ou "auxílio home office" no texto. Eram 10 envios (Canoas, Porto Alegre e São
+  Paulo para perfis do Rio), nenhum bom, e 1 remoto para perfil presencial, julgado lixo. Vaga de
+  outra cidade com modalidade "indiferente" recebe o mesmo aviso da sem regime declarado. O
+  cadastro do site foi corrigido junto: dizia que a área marcada só dava prioridade e que a remota
+  entrava para quem não fosse presencial.
+- **Previsão de formatura.** A IA extrai `formatura_a_partir_de` e `formatura_ate` em "AAAA-MM"; o
+  Python estima a formatura do perfil pelo período e por `SEMESTRES_DOS_CURSOS`
+  (`domain/areas.py`, indexada pelo nome normalizado), contando do fim do semestre em que a vaga
+  foi publicada, pela data de Brasília, e limita a 35
+  com aviso quando a estimativa fica fora da janela por mais de um semestre. Só cursos de duração
+  padrão clara estão na tabela; Engenharia de Software, técnico, tecnólogo (inclusive CST e
+  "Tecnologia em") e curso desconhecido não sofrem a regra. A normalização do curso tira "Técnico
+  em" e "Tecnólogo em", e na primeira versão Técnico em Enfermagem era estimado com 10 semestres. 19 dos 279 envios declaram previsão de formatura com ano; para o perfil de Sistemas de
+  Informação no 6º período (formatura estimada em 12/2027), Banco Toyota, Autopass, DSM-Firmenich e
+  WPP ficam de fora. O período declarado no cadastro não avança com o tempo, então a estimativa
+  envelhece junto com o perfil. O prompt mudou: `VERSAO_DA_EXTRACAO` passou de `7efdbc95` para
+  `f9fd37a2`, e a primeira execução depois do merge reextrai as candidatas do dia.
+- **Informática para quem é de computação.** O curso de computação vale como informática em
+  qualquer nível (`HABILIDADES_DE_QUEM_E_DE_COMPUTACAO`) e a informática fica fora da nota em
+  computação, como Office (`REQUISITOS_FORA_DO_PERFIL_TECNICO`): aparece como atendida, sem pesar.
+  "Informática" aparecia como requisito não atendido em 5 envios. Na primeira versão ela entrava
+  na cobertura, e a auditoria mostrou uma vaga administrativa de qualquer curso indo de 56 para 90
+  para um estudante de computação, por ser o único requisito que contava. Fora de computação
+  continua dependendo do perfil.
+- **Nota mínima 60** (era 40). Entre 40 e 49, a nota justa média foi 25 e 36 das 44 eram lixo.
+  Aplicado sobre os envios julgados, o corte em 60 deixa 93 de 279, com o lixo de 112 para 15, e
+  perde 12 das 42 boas, quase todas entre 46 e 59. Efeito conhecido: vaga que não declara
+  habilidades fica com cobertura neutra e nota máxima perto de 64 a 66, e com experiência
+  desejável cai para 56 a 59, abaixo do corte. A simulação sobre os envios não isola esse caso.
+
+Com todas as regras juntas, simuladas sobre os envios julgados com a nota antiga (a formatura fica
+de fora, porque depende da reextração), ficam 58 de 279 envios: 27 boas, 16 aceitáveis, 11 fracas
+e 4 lixo, ou 74% de aceitáveis ou melhores contra 33%. Saem 15 boas: 8 pela nota, 6 pelo interesse
+e 1 como repetida. Por perfil ficam de 0 a 22 vagas em 13 dias, em vez de 29 a 86; o de
+Administração que marcou só gestão de projetos fica com 0, e quem receber "nenhuma vaga
+compatível" por vários dias ganha o aviso de silêncio, que sugere ampliar o perfil.
+
+O que a medição não mostra: as regras de formatura e de outra cidade só se confirmam depois da
+reextração, e o efeito real da nota mínima depende das notas que a reextração der. Repetir a
+mesma avaliação sobre duas semanas de envios depois do merge é o que diz se a limpeza bastou.
+
+### Ajustes antes do merge (01/12/2026)
+
+A simulação deixava o perfil de computação do Rio com vaga em 3 dos 13 dias, e o de Administração
+com nenhuma. O limite não é a nota: em 13 dias a coleta trouxe 479 vagas novas no total, e 31
+passaram no pré-filtro para Engenharia de Software no Rio. A Adzuna tinha 166 vagas de estágio no
+Rio nos 3 dias anteriores, de todas as áreas, e o diário já pegava quase todas ("estagiário" e
+"estágio" dão a mesma contagem). Das cotas, o diário usava de 24 a 40 das 250 requisições diárias
+da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
+
+- **Nota mínima 55** (era 60). Na avaliação de 30/11, a faixa de 50 a 59 teve 17 de 37 vagas boas
+  ou aceitáveis e a de 40 a 49 nenhuma. A vaga que não declara habilidades (nota máxima de 64 a 66,
+  de 56 a 59 com experiência desejável) volta a passar.
+- **Busca de estágio remoto no país** (`FRASES_DE_TRABALHO_REMOTO` em `collectors/adzuna.py`):
+  quando algum perfil não é presencial, a Adzuna faz mais três buscas nacionais com os termos da
+  busca dirigida e a frase "home office", "100% remoto" ou "trabalho remoto" (`what_phrase`),
+  depois das buscas por cidade e da nacional. São complementares: cada página só é pedida com saldo
+  para todas as tentativas (`TENTATIVAS_POR_REQUISICAO`), para a nova tentativa não marcar a cota
+  como esgotada; falha de rede ou HTTP numa frase fica no log, não pula as outras e não marca a
+  coleta como incompleta (marcar seguraria a mensagem de todo perfil sem vaga aprovada, presencial
+  inclusive); a frase pulada por falta de saldo também fica no log. A reserva que a entrega
+  imediata guarda para o diário soma as 30 páginas delas. A busca nacional dirigida lê 500 de cerca de 2.100 vagas de computação em 3 dias, e as
+  remotas de verdade ficavam de fora: em 01/12, REHAGRO (análise de dados, home office), Poliedro
+  (dados educacionais, local "Brasil") e CIEE (privacidade de dados, "Brasil") não tinham sido
+  coletadas. A palavra solta "remoto" (`what_and="estágio remoto"`) foi medida e descartada: das
+  93 vagas, 10 passavam no pré-filtro de um perfil do Rio, e 8 eram de suporte "presencial e
+  remoto" em outra cidade. Em 7 dias, "home office" deu 141 vagas, "trabalho remoto" 144 e "100%
+  remoto" 15, com ruído (comercial, suporte) que o pré-filtro e o teto de outra cidade sem remoto
+  declarado seguram. Custo estimado: umas 5 requisições por dia e a extração das que passarem no
+  pré-filtro. A Jooble ficou como estava, sem medição equivalente.
+- **Reserva do dia vazio** (`matching/reserva.py`): quando a pessoa marcou áreas e nenhuma vaga
+  delas passou na nota mínima, e a mensagem não foi segurada por extração ou coleta incompletas,
+  até 3 vagas (`QUANTIDADE_DA_RESERVA`, nunca mais que `QUANTIDADE_VAGAS_ENVIADAS`) de outra
+  subárea da área do curso são reavaliadas como se ela não tivesse marcado área, com os mesmos
+  limites objetivos, e vão com o aviso "Fora das áreas que você marcou". A vaga precisa ter ao
+  menos uma subárea da área do curso: sem isso, a auditoria mostrou vendas para Direito e suporte
+  de TI para Administração com nota 56, e quem marcasse todas as subáreas do curso só receberia
+  outro campo. Área recusada e vaga sem subárea reconhecida não entram, e a avaliação gravada da
+  vaga enviada é a da reserva. O aviso não é gravado no banco, e o log do diário só conta
+  as vagas da reserva: o log do Actions é público, e listar as vagas ligaria o trecho do id de um
+  usuário ao que recebeu (área, cidade e, com vaga exclusiva para PCD, a resposta sobre
+  deficiência). Na avaliação, as vagas da reserva são as enviadas sem nenhuma subárea marcada no
+  perfil, enquanto as áreas do perfil não mudarem. É o que resolve o perfil de Administração: 16 das 19 vagas boas dele eram
+  de rotina administrativa, fora da única área marcada. **Computação fica sem reserva**
+  (`AREAS_SEM_RESERVA`), e curso fora do catálogo também: na primeira versão, a simulação mandou 13
+  vagas de reserva aos dois perfis de computação, 10 lixo e 3 fracas (suporte, redes e telecom para
+  quem marcou web e dados, e até compras, porque sem área marcada a nota não pune outro campo). Lá
+  outra subárea é outra profissão; em Administração, as subáreas se trocam para quem está no
+  começo do curso.
+
+**Efeito combinado**, simulado com o código desta branch sobre os 279 envios julgados, dia a dia
+e por perfil, com a extração guardada (sem os campos de formatura, que dependem da reextração) e
+a deduplicação contra o que a simulação já tinha mandado: ficam 94 envios, 69% aceitáveis ou
+melhores (eram 33%). O perfil de computação do Rio recebe 12 vagas em 6 dos 13 dias, 10 úteis e
+nenhuma lixo; o de Administração, 19 pela reserva em 11 dias, 12 úteis e 3 lixo (dois anúncios
+vazios do Caderno Nacional e uma repetição da Cocari, que passariam também pelo fluxo normal); o
+de Direito, 18 em 8 de 9 dias, 16 úteis. Com nota mínima 60 seriam 70 envios e 74%, e o de
+Administração cairia para 8 dias com vaga. A
+simulação só vê as vagas que foram enviadas: candidata que ficou abaixo de 40 com as regras antigas
+e passaria agora não aparece, e a busca remota não entra.
+
+No diário de 01/12, ainda com as regras antigas, 16 vagas foram enviadas a 5 perfis, lidas uma a
+uma e com as 10 páginas da Adzuna abertas (todas no ar). Pelas regras desta branch ficam 7: Taesa
+(segurança, para o perfil sem área marcada), documentalista da MSA e Comprev pela reserva de
+Administração, a de Direito da MSA, CELLAR e Lima Consulting para Sistemas em São Paulo. O perfil
+de computação do Rio fica sem vaga: Lima Consulting é de São Paulo sem regime declarado e Taesa é
+segurança. Saem também as duas cópias de "Estágio em Administração" com o mesmo texto e "Empresa
+não informada" (Buscar Vagas e Divulgar Vagas), as duas da NUBE, cuja marca só aparece no logo da
+página, e a de TI na Faria Lima (R$ 1.800 a R$ 2.500), que a API entrega sem o nome da empresa;
+esta era aceitável, e é o custo conhecido do corte de empresa sem nome.
 
 ## Entrega no Telegram (10/09/2026)
 
@@ -1743,7 +1919,7 @@ Três revisores independentes e uma medição em produção depois da expansão.
   decide "mesmo campo" pelas subáreas da vaga contra as dos interesses (`AREA_DA_SUBAREA`), não
   pela área da vaga nem pelo curso: programa aberto a várias formações com subárea de computação
   ganhava aviso falso. O teto de 65 só vale para outro campo, área recusada ou vaga sem subárea
-  reconhecida; outra subárea do mesmo campo não é presa a 65. Curso genérico aceito
+  reconhecida; outra subárea do mesmo campo não é presa a 65 (até 30/11/2026, quando virou filtro). Curso genérico aceito
   ("Engenharia", "Sistemas", "Negócios") vale se estiver inteiro no nome do perfil e o catálogo
   reconhecer o perfil. Qualificadores de nível saem da habilidade ("Excel avançado" → excel;
   "Office 365" → office), senão furavam a exclusão de Office em computação e não casavam fora

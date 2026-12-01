@@ -170,7 +170,12 @@ mexer em coleta, pré-filtro, extração, pontuação ou mensagem, ler a seção
   cópias. Mudar prompt ou catálogo muda `VERSAO_DA_EXTRACAO` e reextrai as candidatas; notas são
   recalculadas em toda execução, sem cache de notas.
 - **Vaga é `(fonte, id_externo)` em todo o fluxo**, a chave de duplicata inclui a cidade com o
-  estado, e empresa sem nome leva a descrição na chave.
+  estado, e empresa sem nome leva a descrição na chave (e sai no pré-filtro desde 30/11).
+- **Área de interesse marcada é filtro** (30/11): fora dela, inclusive em outra subárea do mesmo
+  campo, a nota fica em 35; sem subárea reconhecida, meio fator e teto de 65. Nota mínima 55. No
+  dia sem vaga delas, até 3 do curso vão com aviso, fora de computação (`matching/reserva.py`).
+  Não afrouxar sem repetir a avaliação dos envios
+  ([limpeza](docs/decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
 - **Mesma região imediata do IBGE vale como a cidade** no pré-filtro e metade na logística.
 - **A conexão do banco abre em `autocommit`.** Não voltar ao padrão sem mover a fronteira da
   transação junto.

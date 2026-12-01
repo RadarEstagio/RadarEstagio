@@ -27,6 +27,7 @@ from radar.collectors.composto import ColetorComposto
 from radar.collectors.cota import CotaDeRequisicoes
 from radar.collectors.errors import ErroDeColeta
 from radar.collectors.factory import (
+    alguem_aceita_trabalho_remoto,
     cidades_de_interesse,
     criar_coletor,
     ha_curso_desconhecido,
@@ -277,6 +278,7 @@ def montar_coletor(
         busca_geral,
         cota,
         cota_da_jooble,
+        busca_remota=alguem_aceita_trabalho_remoto(usuarios),
     )
 
 

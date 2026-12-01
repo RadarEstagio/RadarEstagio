@@ -743,3 +743,19 @@ mínimo 14px, e os botões vermelhos têm 44px de altura.
 Cada aba grava o próprio painel no endereço (`#account-data-panel`). Ao recarregar, o navegador
 rolava até o painel e escondia o título sob o cabeçalho fixo do celular. Por isso, quando a página
 termina de carregar (`load`) com a conta aberta numa aba, ela volta ao topo.
+
+### Área marcada é filtro no texto do cadastro (30/11/2026)
+
+O motor passou a não enviar vaga fora das áreas de interesse marcadas e a limitar a vaga remota
+para quem escolhe presencial ([decisões do motor](decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
+O cadastro dizia que a área marcada só dava prioridade e que a remota de outros lugares entrava
+para quem não fosse presencial. Agora diz "Só chegam vagas das áreas que você marcar", pede para
+marcar todas as aceitas ou deixar em branco, e que a remota, de qualquer lugar, só entra para quem
+não escolhe presencial. `tests/test_product_copy.py` fixa os dois textos.
+
+Em 01/12/2026 o motor ganhou a reserva do dia vazio: fora de computação, num dia sem nenhuma vaga
+das áreas marcadas, até 3 do curso chegam com aviso
+([decisões do motor](decisoes-do-motor.md#ajustes-antes-do-merge-01122026)). O texto passou a
+"Chegam as vagas das áreas que você marcar; fora de computação, num dia sem nenhuma delas, chegam
+até 3 do seu curso, com aviso", e o teste confere que a frase antiga ("Só chegam vagas das áreas
+que você marcar.") saiu.

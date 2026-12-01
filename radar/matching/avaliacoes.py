@@ -5,7 +5,8 @@ from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import NamedTuple
 
-from radar.domain.areas import AREA_DA_SUBAREA, COMPUTACAO, ROTULOS_DAS_SUBAREAS, area_do_curso
+from radar.domain.areas import COMPUTACAO, ROTULOS_DAS_SUBAREAS, area_do_curso
+from radar.domain.datas import data_de_publicacao
 from radar.domain.models import (
     AreaDeInteresse,
     ChaveDaVaga,
@@ -18,8 +19,10 @@ from radar.domain.models import (
 )
 from radar.domain.regioes import Proximidade, proximidade
 from radar.matching.compatibilidade import (
+    LimiteDeFormatura,
     NiveisDeCompatibilidade,
     derivar_niveis,
+    limite_de_formatura_violado,
     montar_pontos,
     periodo_abaixo_do_minimo,
 )
@@ -35,16 +38,19 @@ LOCALIZACAO_POR_PROXIMIDADE = {
     Proximidade.MESMA_REGIAO: 0.5,
     Proximidade.DISTANTE: 0.0,
 }
-LIMITE_FORA_DAS_AREAS_DE_INTERESSE = 65
+LIMITE_FORA_DAS_AREAS_DE_INTERESSE = 35
+LIMITE_SEM_AREA_RECONHECIDA = 65
 LIMITE_CURSO_PARCIAL = 75
 LIMITE_CURSO_INCOMPATIVEL = 35
 AVISO_CURSO_INCOMPATIVEL = "Exige formação de outra área"
 AVISO_VAGA_PARA_CURSO_TECNICO = "Vaga para estudantes de curso técnico"
 LIMITE_PERIODO_ABAIXO_DO_MINIMO = 35
 AVISO_PERIODO_ABAIXO_DO_MINIMO = "Exige a partir do {periodo}º período"
+LIMITE_FORMATURA_FORA_DA_JANELA = 35
+AVISO_FORMATURA_A_PARTIR_DE = "Pede formatura a partir de {mes}"
+AVISO_FORMATURA_ATE = "Pede formatura até {mes}"
 AREAS_RECONHECIDAS = frozenset(area.value for area in AreaDeInteresse)
 INTERESSE_SEM_AREA_RECONHECIDA = 0.5
-INTERESSE_DE_OUTRA_SUBAREA = 0.5
 AVISO_FORA_DAS_AREAS_DE_INTERESSE = "Fora das suas áreas de interesse"
 AVISO_AREA_RECUSADA = "Área que você recusou nos últimos dias"
 AVISO_SEM_HABILIDADES_NO_PERFIL = "Nota calculada sem habilidades no seu perfil"
@@ -70,6 +76,7 @@ REQUISITOS_FORA_DO_PERFIL_TECNICO = frozenset(
         "documentos",
         "drive",
         "excel",
+        "informatica",
         "libreoffice",
         "microsoft365",
         "microsoftoffice",
@@ -120,6 +127,7 @@ QUALIFICADORES_DE_HABILIDADE = re.compile(
     r"|experiencia|vivencia|habilidades?|em|de|do|da|com|no|na)\b"
 )
 COMPLEMENTO_ENTRE_PARENTESES = re.compile(r"\([^)]*\)")
+HABILIDADES_DE_QUEM_E_DE_COMPUTACAO = ("Informática avançada",)
 NIVEL_NAO_INFORMADO = 0
 NIVEL_BASICO = 1
 PADROES_DE_NIVEL = (
@@ -413,7 +421,7 @@ def pontuar(vaga: Vaga, extracao: ExtracaoDaVaga, perfil: Perfil) -> ResultadoMa
         requisitos_nao_atendidos=requisitos_nao_atendidos,
         diferenciais_nao_atendidos=diferenciais,
         requisitos_tecnicos_analisados=True,
-        avisos_objetivos=_avisos_objetivos(extracao, niveis, perfil),
+        avisos_objetivos=_avisos_objetivos(extracao, niveis, perfil, vaga),
         pontos_a_favor=_juntar_sem_repetir(pontos_a_favor),
         pontos_contra=_juntar_sem_repetir(pontos_contra),
         alerta_pegadinha=extracao.alerta_pegadinha,
@@ -450,6 +458,11 @@ def _calcular_nota(
     nota = min(nota, _limite_por_interesse(extracao, perfil, interesse))
     nota = min(nota, _limite_por_curso(niveis))
     nota = min(nota, _limite_por_periodo(extracao, perfil))
+    if (
+        limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
+        is not None
+    ):
+        nota = min(nota, LIMITE_FORMATURA_FORA_DA_JANELA)
     return int(nota + 0.5)
 
 
@@ -457,7 +470,7 @@ def _limite_por_interesse(extracao: ExtracaoDaVaga, perfil: Perfil, interesse: f
     if interesse == 0.0:
         return LIMITE_FORA_DAS_AREAS_DE_INTERESSE
     if perfil.areas_de_interesse and not _areas_reconhecidas(extracao):
-        return LIMITE_FORA_DAS_AREAS_DE_INTERESSE
+        return LIMITE_SEM_AREA_RECONHECIDA
     return 100.0
 
 
@@ -486,15 +499,7 @@ def _compatibilidade_de_interesse(extracao: ExtracaoDaVaga, perfil: Perfil) -> f
     interesses = {area.value for area in perfil.areas_de_interesse}
     if areas_da_vaga & interesses:
         return 1.0
-    if _mesmo_campo(areas_da_vaga, interesses):
-        return INTERESSE_DE_OUTRA_SUBAREA
     return 0.0
-
-
-def _mesmo_campo(areas_da_vaga: set[str], interesses: set[str]) -> bool:
-    campos_da_vaga = {AREA_DA_SUBAREA[area] for area in areas_da_vaga}
-    campos_de_interesse = {AREA_DA_SUBAREA[area] for area in interesses}
-    return bool(campos_da_vaga & campos_de_interesse)
 
 
 def _area_recusada(areas_da_vaga: set[str], perfil: Perfil) -> bool:
@@ -503,7 +508,7 @@ def _area_recusada(areas_da_vaga: set[str], perfil: Perfil) -> bool:
 
 
 def _avisos_objetivos(
-    extracao: ExtracaoDaVaga, niveis: NiveisDeCompatibilidade, perfil: Perfil
+    extracao: ExtracaoDaVaga, niveis: NiveisDeCompatibilidade, perfil: Perfil, vaga: Vaga
 ) -> list[str]:
     avisos = []
     recusadas = _areas_reconhecidas(extracao) & {area.value for area in perfil.areas_recusadas}
@@ -517,9 +522,25 @@ def _avisos_objetivos(
         avisos.append(AVISO_CURSO_INCOMPATIVEL)
     if periodo_abaixo_do_minimo(extracao, perfil):
         avisos.append(AVISO_PERIODO_ABAIXO_DO_MINIMO.format(periodo=extracao.periodo_minimo))
+    violado = limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
+    if violado is not None:
+        avisos.append(aviso_da_formatura(extracao, violado))
     if _nota_sem_habilidades_declaradas(extracao, perfil):
         avisos.append(AVISO_SEM_HABILIDADES_NO_PERFIL)
     return avisos
+
+
+def aviso_da_formatura(extracao: ExtracaoDaVaga, violado: LimiteDeFormatura) -> str:
+    if violado is LimiteDeFormatura.A_PARTIR_DE:
+        return AVISO_FORMATURA_A_PARTIR_DE.format(
+            mes=_mes_e_ano(extracao.formatura_a_partir_de or "")
+        )
+    return AVISO_FORMATURA_ATE.format(mes=_mes_e_ano(extracao.formatura_ate or ""))
+
+
+def _mes_e_ano(ano_e_mes: str) -> str:
+    ano, _, mes = ano_e_mes.partition("-")
+    return f"{mes}/{ano}"
 
 
 def _nota_sem_habilidades_declaradas(extracao: ExtracaoDaVaga, perfil: Perfil) -> bool:
@@ -665,8 +686,12 @@ def _com_nivel_distribuido(nivel: int, nivel_distribuido: int) -> int:
 def _habilidades_do_perfil(
     perfil: Perfil, extracao: ExtracaoDaVaga
 ) -> Mapping[str, HabilidadeComparavel]:
-    compara_palavras = COMPUTACAO not in (area_do_curso(perfil.curso), extracao.area_da_vaga)
-    return _habilidades_declaradas(tuple(perfil.habilidades), compara_palavras)
+    de_computacao = area_do_curso(perfil.curso) == COMPUTACAO
+    compara_palavras = not de_computacao and extracao.area_da_vaga != COMPUTACAO
+    habilidades = tuple(perfil.habilidades)
+    if de_computacao:
+        habilidades += HABILIDADES_DE_QUEM_E_DE_COMPUTACAO
+    return _habilidades_declaradas(habilidades, compara_palavras)
 
 
 @functools.cache

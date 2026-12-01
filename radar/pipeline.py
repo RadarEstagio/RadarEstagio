@@ -34,6 +34,7 @@ from radar.filtering.origem import (
 from radar.filtering.prefiltro import filtrar
 from radar.matching.avaliacoes import pontuar_vagas
 from radar.matching.regras import aplicar_regras_objetivas
+from radar.matching.reserva import QUANTIDADE_DA_RESERVA, reserva_fora_das_areas_de_interesse
 from radar.notification.formatador import (
     dividir_em_mensagens,
     formatar_mensagem,
@@ -680,6 +681,10 @@ def atender_usuario_travado(
         registro.mensagem_segurada_pela_coleta_incompleta(usuario)
         return None
     if not selecionadas:
+        selecionadas = selecionar_da_reserva(
+            novas, extracoes, usuario, parametros, pontuador, repositorio
+        )
+    if not selecionadas:
         if avisar_que_nao_houve_vaga(
             notificador, repositorio, usuario, parametros, agora, revalidacao, registro
         ):
@@ -758,6 +763,32 @@ def gravar_envios(
             trecho_do_id(usuario.id),
             erro,
         )
+
+
+def selecionar_da_reserva(
+    novas: list[ResultadoMatch],
+    extracoes: dict[ChaveDaVaga, ExtracaoDaVaga],
+    usuario: Usuario,
+    parametros: ParametrosDaExecucao,
+    pontuador: Pontuador,
+    repositorio: Repositorio,
+) -> list[Recomendacao]:
+    reserva = reserva_fora_das_areas_de_interesse(novas, extracoes, usuario.perfil, pontuador)
+    quantidade = min(QUANTIDADE_DA_RESERVA, parametros.quantidade)
+    selecionadas = selecionar(reserva, quantidade, parametros.nota_minima)
+    if selecionadas:
+        logger.info(
+            "usuário %s: %d vagas pela reserva, fora das áreas marcadas",
+            trecho_do_id(usuario.id),
+            len(selecionadas),
+        )
+        gravar_avaliacoes(
+            repositorio,
+            usuario,
+            [recomendacao.resultado for recomendacao in selecionadas],
+            parametros.modelo,
+        )
+    return selecionadas
 
 
 def gravar_avaliacoes(
