@@ -18,6 +18,7 @@ LOCALIZACAO_PADRAO = "Brasil"
 TERMO_OBRIGATORIO = "estágio"
 RESULTADOS_POR_PAGINA = 50
 LIMITE_DE_PAGINAS_POR_REGIAO = 10
+FRASES_DE_TRABALHO_REMOTO = ("home office", "100% remoto", "trabalho remoto")
 POSICAO_DO_ESTADO = 2
 POSICAO_DA_CIDADE = 3
 TAMANHO_DO_RESUMO_DA_API = 500
@@ -53,6 +54,7 @@ class ColetorAdzuna:
         termos: Iterable[str] = (),
         busca_geral: bool = False,
         cota: CotaDaAdzuna | None = None,
+        busca_remota: bool = False,
     ) -> None:
         self._settings = settings
         self._cliente_http = cliente_http
@@ -63,16 +65,16 @@ class ColetorAdzuna:
         self._buscas = tuple(
             dict.fromkeys([dirigida] + ([""] if busca_geral or not dirigida else []))
         )
+        self._frases_remotas = FRASES_DE_TRABALHO_REMOTO if busca_remota else ()
 
     def coletar(self) -> list[Vaga]:
         vagas_por_id: dict[str, Vaga] = {}
         try:
-            for cidade in (*self._cidades, None):
-                for termos in self._buscas:
-                    for item in self._buscar_regiao(cidade, termos):
-                        vaga = converter_ou_ignorar(item)
-                        if vaga is not None:
-                            vagas_por_id.setdefault(vaga.id_externo, vaga)
+            for cidade, termos, frase in self._todas_as_buscas():
+                for item in self._buscar_regiao(cidade, termos, frase):
+                    vaga = converter_ou_ignorar(item)
+                    if vaga is not None:
+                        vagas_por_id.setdefault(vaga.id_externo, vaga)
         except CotaEsgotada:
             if not vagas_por_id:
                 raise ErroDeColeta("Cota da Adzuna esgotada antes da primeira busca") from None
@@ -88,17 +90,28 @@ class ColetorAdzuna:
             raise ColetaIncompleta(str(erro), list(vagas_por_id.values())) from erro
         return list(vagas_por_id.values())
 
-    def _buscar_regiao(self, cidade: str | None, termos: str) -> Iterator[dict]:
+    def _todas_as_buscas(self) -> list[tuple[str | None, str, str | None]]:
+        por_regiao = [
+            (cidade, termos, None) for cidade in (*self._cidades, None) for termos in self._buscas
+        ]
+        remotas = [(None, self._buscas[0], frase) for frase in self._frases_remotas]
+        return por_regiao + remotas
+
+    def _buscar_regiao(
+        self, cidade: str | None, termos: str, frase: str | None = None
+    ) -> Iterator[dict]:
         for pagina in range(1, LIMITE_DE_PAGINAS_POR_REGIAO + 1):
-            resultados = self._buscar_pagina(pagina, cidade, termos)
+            resultados = self._buscar_pagina(pagina, cidade, termos, frase)
             yield from resultados
             if len(resultados) < RESULTADOS_POR_PAGINA:
                 break
 
-    def _buscar_pagina(self, pagina: int, cidade: str | None, termos: str) -> list[dict]:
+    def _buscar_pagina(
+        self, pagina: int, cidade: str | None, termos: str, frase: str | None
+    ) -> list[dict]:
         resposta = requisitar_com_tentativas(
             "Adzuna",
-            lambda: self._requisitar(pagina, cidade, termos),
+            lambda: self._requisitar(pagina, cidade, termos, frase),
             self._esperar,
         )
         try:
@@ -110,13 +123,17 @@ class ColetorAdzuna:
             raise ErroDeColeta("Adzuna respondeu sem a lista de vagas em results")
         return resultados
 
-    def _requisitar(self, pagina: int, cidade: str | None, termos: str) -> httpx.Response:
+    def _requisitar(
+        self, pagina: int, cidade: str | None, termos: str, frase: str | None
+    ) -> httpx.Response:
         self._cota.reservar()
         return self._cliente_http.get(
-            f"{URL_BUSCA}/{pagina}", params=self._parametros_da_busca(cidade, termos)
+            f"{URL_BUSCA}/{pagina}", params=self._parametros_da_busca(cidade, termos, frase)
         )
 
-    def _parametros_da_busca(self, cidade: str | None, termos: str) -> dict[str, str | int]:
+    def _parametros_da_busca(
+        self, cidade: str | None, termos: str, frase: str | None
+    ) -> dict[str, str | int]:
         parametros: dict[str, str | int] = {
             "app_id": self._settings.adzuna_app_id,
             "app_key": self._settings.adzuna_app_key,
@@ -129,6 +146,8 @@ class ColetorAdzuna:
             parametros["what_or"] = termos
         if cidade:
             parametros["where"] = cidade
+        if frase:
+            parametros["what_phrase"] = frase
         return parametros
 
 

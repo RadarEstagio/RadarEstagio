@@ -8,6 +8,7 @@ import pytest
 from pytest_httpx import HTTPXMock
 
 from radar.collectors.adzuna import (
+    FRASES_DE_TRABALHO_REMOTO,
     LIMITE_DE_PAGINAS_POR_REGIAO,
     LIMITE_POR_MINUTO,
     RESULTADOS_POR_PAGINA,
@@ -139,6 +140,71 @@ def test_busca_tambem_por_cidade_dos_usuarios_presenciais(httpx_mock: HTTPXMock)
     locais = [requisicao.url.params.get("where") for requisicao in httpx_mock.get_requests()]
 
     assert locais == ["Rio de Janeiro", "Niterói", None]
+
+
+def test_busca_remota_procura_cada_frase_no_pais_depois_das_outras_buscas(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(json={"results": []}, is_reusable=True)
+    with httpx.Client() as cliente_http:
+        ColetorAdzuna(
+            settings_de_teste(),
+            cliente_http,
+            ["Rio de Janeiro"],
+            termos=TERMOS_DE_BUSCA,
+            busca_remota=True,
+        ).coletar()
+
+    buscas = [
+        (
+            requisicao.url.params.get("where"),
+            requisicao.url.params.get("what_phrase"),
+            requisicao.url.params.get("what_or"),
+            requisicao.url.params.get("what_and"),
+        )
+        for requisicao in httpx_mock.get_requests()
+    ]
+    assert buscas == [
+        ("Rio de Janeiro", None, "desenvolvimento dados", "estágio"),
+        (None, None, "desenvolvimento dados", "estágio"),
+        *[(None, frase, "desenvolvimento dados", "estágio") for frase in FRASES_DE_TRABALHO_REMOTO],
+    ]
+
+
+def test_busca_remota_usa_so_os_termos_da_busca_dirigida(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(json={"results": []}, is_reusable=True)
+    with httpx.Client() as cliente_http:
+        ColetorAdzuna(
+            settings_de_teste(),
+            cliente_http,
+            termos=TERMOS_DE_BUSCA,
+            busca_geral=True,
+            busca_remota=True,
+        ).coletar()
+
+    remotas = [
+        requisicao.url.params.get("what_or")
+        for requisicao in httpx_mock.get_requests()
+        if "what_phrase" in requisicao.url.params
+    ]
+    assert remotas == ["desenvolvimento dados"] * len(FRASES_DE_TRABALHO_REMOTO)
+
+
+def test_sem_busca_remota_nenhuma_busca_leva_frase(httpx_mock: HTTPXMock, coletor: ColetorAdzuna):
+    httpx_mock.add_response(json={"results": []}, is_reusable=True)
+
+    coletor.coletar()
+
+    assert all("what_phrase" not in r.url.params for r in httpx_mock.get_requests())
+
+
+def test_vaga_da_busca_remota_que_ja_veio_na_nacional_aparece_uma_vez(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(json={"results": [item(1)]})
+    httpx_mock.add_response(json={"results": [item(1), item(2)]}, is_reusable=True)
+    with httpx.Client() as cliente_http:
+        vagas = ColetorAdzuna(
+            settings_de_teste(), cliente_http, termos=TERMOS_DE_BUSCA, busca_remota=True
+        ).coletar()
+
+    assert [vaga.id_externo for vaga in vagas] == ["1", "2"]
 
 
 def test_saldo_curto_busca_a_cidade_do_perfil_antes_da_nacional(httpx_mock: HTTPXMock):
