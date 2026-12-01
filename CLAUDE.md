@@ -172,7 +172,8 @@ mexer em coleta, pré-filtro, extração, pontuação ou mensagem, ler a seção
 - **Vaga é `(fonte, id_externo)` em todo o fluxo**, a chave de duplicata inclui a cidade com o
   estado, e empresa sem nome leva a descrição na chave (e sai no pré-filtro desde 30/11).
 - **Área de interesse marcada é filtro** (30/11): fora dela, inclusive em outra subárea do mesmo
-  campo, a nota fica em 35; sem subárea reconhecida, meio fator e teto de 65. Nota mínima 60.
+  campo, a nota fica em 35; sem subárea reconhecida, meio fator e teto de 65. Nota mínima 55. No
+  dia sem vaga delas, até 3 do curso vão com aviso, fora de computação (`matching/reserva.py`).
   Não afrouxar sem repetir a avaliação dos envios
   ([limpeza](docs/decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
 - **Mesma região imediata do IBGE vale como a cidade** no pré-filtro e metade na logística.

@@ -752,3 +752,10 @@ O cadastro dizia que a área marcada só dava prioridade e que a remota de outro
 para quem não fosse presencial. Agora diz "Só chegam vagas das áreas que você marcar", pede para
 marcar todas as aceitas ou deixar em branco, e que a remota, de qualquer lugar, só entra para quem
 não escolhe presencial. `tests/test_product_copy.py` fixa os dois textos.
+
+Em 01/12/2026 o motor ganhou a reserva do dia vazio: fora de computação, num dia sem nenhuma vaga
+das áreas marcadas, até 3 do curso chegam com aviso
+([decisões do motor](decisoes-do-motor.md#ajustes-antes-do-merge-01122026)). O texto passou a
+"Chegam as vagas das áreas que você marcar; fora de computação, num dia sem nenhuma delas, chegam
+até 3 do seu curso, com aviso", e o teste confere que a frase antiga ("Só chegam vagas das áreas
+que você marcar.") saiu.

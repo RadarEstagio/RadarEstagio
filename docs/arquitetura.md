@@ -60,7 +60,9 @@ por título, e nomes de curso são comparados inteiros depois da normalização 
 complementos e abreviações). As regras e as medições estão nas
 [decisões do motor](decisoes-do-motor.md#áreas-uma-fonte-só-para-curso-vaga-banco-e-site-08092026).
 Quando algum perfil não tem área reconhecida, a Adzuna soma uma busca geral de estágio,
-respeitando os limites de paginação existentes; isso não garante cobertura integral. A Jooble
+respeitando os limites de paginação existentes; isso não garante cobertura integral. Quando algum
+perfil não é presencial, soma três buscas nacionais com os termos das áreas e uma frase de
+trabalho remoto, por último na fila da cota. A Jooble
 não usa os termos de busca das áreas: busca só "estágio" por região e deixa a área para o
 pré-filtro.
 

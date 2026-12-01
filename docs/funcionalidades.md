@@ -270,6 +270,8 @@ Adzuna por padrão (a Gupy saiu em 12/09 pelos termos de uso, e desde 16/11 `gup
 recusada na configuração), no máximo 25 requisições por
 minuto e parada no limite do dia, da semana ou do mês; buscas consideram a cidade de cada perfil presencial, híbrido ou
 indiferente e a maior cidade da região imediata dela. Perfil remoto não acrescenta cidade à busca.
+Quando algum perfil não é presencial, a Adzuna faz também três buscas nacionais por "home office",
+"100% remoto" e "trabalho remoto", depois das outras (01/12/2026).
 
 **Código de referência:** `radar/collectors/`.
 
@@ -361,13 +363,17 @@ tem o registro e segue a descrição do dia.
 
 Python compara curso, período, habilidades, área, interesses e logística.
 
-**Condições e limites:** Só entra na mensagem vaga com nota 60 ou mais (era 40 até 30/11/2026).
+**Condições e limites:** Só entra na mensagem vaga com nota 55 ou mais (40 até 30/11/2026, 60 em
+30/11).
 Ficam em 35, abaixo do corte: curso de outra área, período abaixo do mínimo, vaga fora das áreas
 de interesse marcadas (inclusive outra subárea do mesmo campo) e previsão de formatura fora da
 janela pedida pela vaga, quando a duração do curso é conhecida. Ficam em 30: modalidade
 incompatível (presencial para quem é remoto e remota para quem é presencial) e vaga de outra cidade
 que não declara trabalho remoto. Para quem é de computação, "informática" conta como atendida.
-**Código de referência:** `radar/matching/avaliacoes.py`, `compatibilidade.py`.
+Num dia sem nenhuma vaga das áreas marcadas, até 3 de outra subárea do curso chegam com a nota de
+quem não marcou área e o aviso "Fora das áreas que você marcou"; computação fica sem essa reserva
+(01/12/2026).
+**Código de referência:** `radar/matching/avaliacoes.py`, `compatibilidade.py`, `reserva.py`.
 
 #### 10. Histórico por perfil
 

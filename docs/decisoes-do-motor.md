@@ -31,7 +31,8 @@ das revisões de 08 a 10/09, e a regra que cada uma deixou já vale nas seções
 - **Pontuação**
   - [Pontuação: por que os pesos são estes](#pontuação-por-que-os-pesos-são-estes)
   - [Viés conhecido do ranking](#viés-conhecido-do-ranking-03092026)
-  - [Limpeza pela avaliação dos envios](#limpeza-pela-avaliação-dos-envios-30112026)
+  - [Limpeza pela avaliação dos envios](#limpeza-pela-avaliação-dos-envios-30112026), com os
+    [ajustes antes do merge](#ajustes-antes-do-merge-01122026)
 - **Entrega e feedback**
   - [Entrega no Telegram](#entrega-no-telegram-10092026)
   - [Bot bloqueado e pausa por recusa](#bot-bloqueado-e-pausa-por-recusa-15112026)
@@ -722,7 +723,7 @@ título.
 
 ## Qualidade da mensagem e do pré-filtro
 
-- `NOTA_MINIMA` (padrão 60 desde 30/11/2026, era 40; ver a
+- `NOTA_MINIMA` (padrão 55 desde 01/12/2026, 60 em 30/11 e 40 antes; ver a
   [limpeza](#limpeza-pela-avaliação-dos-envios-30112026)) corta vagas fracas da mensagem. Sem aprovadas, o estudante recebe
   que nada compatível apareceu e que a busca volta amanhã: silêncio total pareceria serviço
   morto. Depois de `DIAS_DE_SILENCIO_ATE_AVISAR` dias sem nenhuma recomendação, e no máximo uma
@@ -1554,6 +1555,65 @@ compatível" por vários dias ganha o aviso de silêncio, que sugere ampliar o p
 O que a medição não mostra: as regras de formatura e de outra cidade só se confirmam depois da
 reextração, e o efeito real da nota mínima depende das notas que a reextração der. Repetir a
 mesma avaliação sobre duas semanas de envios depois do merge é o que diz se a limpeza bastou.
+
+### Ajustes antes do merge (01/12/2026)
+
+A simulação deixava o perfil de computação do Rio com vaga em 3 dos 13 dias, e o de Administração
+com nenhuma. O limite não é a nota: em 13 dias a coleta trouxe 479 vagas novas no total, e 31
+passaram no pré-filtro para Engenharia de Software no Rio. A Adzuna tinha 166 vagas de estágio no
+Rio nos 3 dias anteriores, de todas as áreas, e o diário já pegava quase todas ("estagiário" e
+"estágio" dão a mesma contagem). Das cotas, o diário usava de 25 a 40 das 250 requisições diárias
+da Adzuna e de 11 a 19 das 100 da Jooble. Três ajustes, cada um num commit:
+
+- **Nota mínima 55** (era 60). Na avaliação de 30/11, a faixa de 50 a 59 teve 17 de 37 vagas boas
+  ou aceitáveis e a de 40 a 49 nenhuma. A vaga que não declara habilidades (nota máxima de 64 a 66,
+  de 56 a 59 com experiência desejável) volta a passar.
+- **Busca de estágio remoto no país** (`FRASES_DE_TRABALHO_REMOTO` em `collectors/adzuna.py`):
+  quando algum perfil não é presencial, a Adzuna faz mais três buscas nacionais com os termos da
+  busca dirigida e a frase "home office", "100% remoto" ou "trabalho remoto" (`what_phrase`),
+  depois das buscas por cidade e da nacional, então são as primeiras a ficar de fora quando a cota
+  acaba. A busca nacional dirigida lê 500 de cerca de 2.100 vagas de computação em 3 dias, e as
+  remotas de verdade ficavam de fora: em 01/12, REHAGRO (análise de dados, home office), Poliedro
+  (dados educacionais, local "Brasil") e CIEE (privacidade de dados, "Brasil") não tinham sido
+  coletadas. A palavra solta "remoto" (`what_and="estágio remoto"`) foi medida e descartada: das
+  93 vagas, 10 passavam no pré-filtro de um perfil do Rio, e 8 eram de suporte "presencial e
+  remoto" em outra cidade. Em 7 dias, "home office" deu 141 vagas, "trabalho remoto" 144 e "100%
+  remoto" 15, com ruído (comercial, suporte) que o pré-filtro e o teto de outra cidade sem remoto
+  declarado seguram. Custo estimado: umas 5 requisições por dia e a extração das que passarem no
+  pré-filtro. A Jooble ficou como estava, sem medição equivalente.
+- **Reserva do dia vazio** (`matching/reserva.py`): quando a pessoa marcou áreas e nenhuma vaga
+  delas passou na nota mínima, e a mensagem não foi segurada por extração ou coleta incompletas,
+  até 3 vagas de outra subárea (`QUANTIDADE_DA_RESERVA`) são reavaliadas como se ela não tivesse
+  marcado área, com os mesmos limites objetivos, e vão com o aviso "Fora das áreas que você
+  marcou". Área recusada e vaga sem subárea reconhecida não entram, e a avaliação gravada da vaga
+  enviada é a da reserva. É o que resolve o perfil de Administração: 16 das 19 vagas boas dele eram
+  de rotina administrativa, fora da única área marcada. **Computação fica sem reserva**
+  (`AREAS_SEM_RESERVA`), e curso fora do catálogo também: na primeira versão, a simulação mandou 13
+  vagas de reserva aos dois perfis de computação, 10 lixo e 3 fracas (suporte, redes e telecom para
+  quem marcou web e dados, e até compras, porque sem área marcada a nota não pune outro campo). Lá
+  outra subárea é outra profissão; em Administração, as subáreas se trocam para quem está no
+  começo do curso.
+
+**Efeito combinado**, simulado com o código desta branch sobre os 279 envios julgados, dia a dia
+e por perfil, com a extração guardada (sem os campos de formatura, que dependem da reextração) e
+a deduplicação contra o que a simulação já tinha mandado: ficam 100 envios, 68% aceitáveis ou
+melhores (eram 33%). O perfil de computação do Rio recebe 12 vagas em 6 dos 13 dias, 10 úteis e
+nenhuma lixo; o de Administração, 25 pela reserva em 12 dias, 15 úteis e 4 lixo (o "RH
+voluntário", dois anúncios vazios do Caderno Nacional e uma repetição da Cocari, que passariam
+também pelo fluxo normal); o de
+Direito, 18 em 8 de 9 dias, 16 úteis. Com nota mínima 60 e a reserva seriam 75 envios e 72%. A
+simulação só vê as vagas que foram enviadas: candidata que ficou abaixo de 40 com as regras antigas
+e passaria agora não aparece, e a busca remota não entra.
+
+No diário de 01/12, ainda com as regras antigas, 16 vagas foram enviadas a 5 perfis, lidas uma a
+uma e com as 10 páginas da Adzuna abertas (todas no ar). Pelas regras desta branch ficam 7: Taesa
+(segurança, para o perfil sem área marcada), documentalista da MSA e Comprev pela reserva de
+Administração, a de Direito da MSA, CELLAR e Lima Consulting para Sistemas em São Paulo. O perfil
+de computação do Rio fica sem vaga: Lima Consulting é de São Paulo sem regime declarado e Taesa é
+segurança. Saem também as duas cópias de "Estágio em Administração" com o mesmo texto e "Empresa
+não informada" (Buscar Vagas e Divulgar Vagas), as duas da NUBE, cuja marca só aparece no logo da
+página, e a de TI na Faria Lima (R$ 1.800 a R$ 2.500), que a API entrega sem o nome da empresa;
+esta era aceitável, e é o custo conhecido do corte de empresa sem nome.
 
 ## Entrega no Telegram (10/09/2026)
 
