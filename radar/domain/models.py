@@ -84,6 +84,7 @@ class ExtracaoDaVaga(BaseModel):
     habilidades_principais: list[str] = Field(default_factory=list)
     habilidades_desejaveis: list[str] = Field(default_factory=list)
     modalidade: str | None = None
+    residencia_exigida: list[str] = Field(default_factory=list)
     alerta_pegadinha: str | None = None
     descricao_completa: SkipJsonSchema[bool | None] = None
     raciocinio_do_lote: SkipJsonSchema[str | None] = None
@@ -99,6 +100,7 @@ class ExtracaoDaVaga(BaseModel):
         "habilidades_obrigatorias",
         "habilidades_principais",
         "habilidades_desejaveis",
+        "residencia_exigida",
     )
     @classmethod
     def remover_caracteres_invalidos_das_listas(cls, textos: list[str]) -> list[str]:
