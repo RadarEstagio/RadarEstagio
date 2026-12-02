@@ -2393,6 +2393,7 @@ def test_modalidade_dentro_de_parentese_cortado_no_inicio_nao_entra_na_vaga():
         "...para 10 vagas); Bolsa de R$ 1.500 e vale-transporte...",
         "...Estágio presencial em SP. Requisitos: 1) cursando Direito; 2) Excel...",
         "...presencial, ver site :) obrigado...",
+        "...presencial em SP, requisitos 1) cursando Direito...",
     ],
 )
 def test_modalidade_fora_de_parentese_cortado_continua_valendo(trecho):
