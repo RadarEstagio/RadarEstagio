@@ -2362,3 +2362,36 @@ def test_lista_de_moradia_so_com_espacos_nao_e_exigencia():
     sem_exigencia = resultado_da(extracao())
 
     assert resultado_da(extracao(residencia_exigida=["  "])).nota == sem_exigencia.nota
+
+
+def vaga_da_jooble(descricao: str) -> Vaga:
+    return vaga().model_copy(
+        update={"fonte": "jooble", "descricao": descricao, "descricao_completa": False}
+    )
+
+
+def test_modalidade_dentro_de_parentese_cortado_no_inicio_nao_entra_na_vaga():
+    trecho = (
+        "...presencial); Nossos escritórios estão localizados na região da Vila Leopoldina - SP; "
+        "Jornada do estágio: 10h às 17h30min..."
+    )
+
+    resultado = pontuar(vaga_da_jooble(trecho), extracao(modalidade="presencial"), perfil())
+
+    assert resultado.vaga.modalidade is None
+
+
+@pytest.mark.parametrize(
+    "trecho",
+    [
+        "...de trabalho híbrido (remoto e presencial); Nosso escritório fica em São Paulo...",
+        "...presencial); Modelo de trabalho presencial na Vila Leopoldina...",
+        "...VAGA DE ESTÁGIO EM TI – REMOTO ENVIAR PARA o e-mail (até sexta)...",
+        "Modelo de trabalho: presencial); escritório no centro.",
+        "...para 10 vagas); Bolsa de R$ 1.500 e vale-transporte...",
+    ],
+)
+def test_modalidade_fora_de_parentese_cortado_continua_valendo(trecho):
+    resultado = pontuar(vaga_da_jooble(trecho), extracao(modalidade="presencial"), perfil())
+
+    assert resultado.vaga.modalidade is Modalidade.PRESENCIAL

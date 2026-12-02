@@ -50,6 +50,11 @@ LIMITE_FORMATURA_FORA_DA_JANELA = 35
 AVISO_FORMATURA_A_PARTIR_DE = "Pede formatura a partir de {mes}"
 AVISO_FORMATURA_ATE = "Pede formatura até {mes}"
 LIMITE_RESIDENCIA_EM_OUTRA_CIDADE = 35
+RETICENCIAS = ("...", "…")
+PARENTESE_COM_INICIO_CORTADO = re.compile(r"[^()]*\)")
+MENCAO_A_MODALIDADE = re.compile(
+    r"presencia|remot|h[ií]brid|home[\s-]?office|teletrabalho", re.IGNORECASE
+)
 AVISO_RESIDENCIA_EM_OUTRA_CIDADE = "Exige morar em {cidades}"
 AREAS_RECONHECIDAS = frozenset(area.value for area in AreaDeInteresse)
 INTERESSE_SEM_AREA_RECONHECIDA = 0.5
@@ -434,9 +439,22 @@ def _com_modalidade_extraida(vaga: Vaga, extracao: ExtracaoDaVaga) -> Vaga:
     if vaga.modalidade is not None:
         return vaga
     extraida = extracao.modalidade_reconhecida()
-    if extraida is None:
+    if extraida is None or modalidade_so_em_parentese_cortado(vaga.descricao):
         return vaga
     return vaga.model_copy(update={"modalidade": extraida})
+
+
+def modalidade_so_em_parentese_cortado(descricao: str) -> bool:
+    texto = descricao.strip()
+    if not texto.startswith(RETICENCIAS):
+        return False
+    corpo = texto.lstrip(".… ")
+    cortado = PARENTESE_COM_INICIO_CORTADO.match(corpo)
+    if cortado is None:
+        return False
+    return bool(MENCAO_A_MODALIDADE.search(cortado.group())) and not MENCAO_A_MODALIDADE.search(
+        corpo[cortado.end() :]
+    )
 
 
 def _com_descricao_lida_na_extracao(vaga: Vaga, extracao: ExtracaoDaVaga) -> Vaga:
