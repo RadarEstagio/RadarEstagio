@@ -2395,3 +2395,31 @@ def test_modalidade_fora_de_parentese_cortado_continua_valendo(trecho):
     resultado = pontuar(vaga_da_jooble(trecho), extracao(modalidade="presencial"), perfil())
 
     assert resultado.vaga.modalidade is Modalidade.PRESENCIAL
+
+
+def test_bairro_na_exigencia_de_moradia_nao_veta_quem_mora_na_cidade():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Jacarepaguá, RJ", "Oswaldo Cruz, RJ"]),
+        morador_de("Rio de Janeiro, RJ"),
+    )
+
+    assert resultado.nota > 35
+    assert not any(aviso.startswith("Exige morar") for aviso in resultado.avisos_objetivos)
+
+
+def test_bairro_ao_lado_de_municipio_so_o_municipio_entra_no_aviso():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Jacarepaguá, RJ", "Niterói, RJ"]),
+        morador_de("Rio de Janeiro, RJ"),
+    )
+
+    assert resultado.nota == 35
+    assert "Exige morar em Niterói, RJ" in resultado.avisos_objetivos
+
+
+def test_cidade_do_perfil_fora_do_catalogo_nao_e_vetada_pela_exigencia_de_moradia():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ"]), morador_de("Cidade Que Não Existe")
+    )
+
+    assert resultado.nota > 35

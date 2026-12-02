@@ -38,8 +38,9 @@ empresa.
 formato "Cidade, UF". Só quando o anúncio exigir a moradia com clareza ("precisa residir em \
 Queimados", "somente para quem mora em Campinas"). "Residir em Queimados ou municípios \
 adjacentes" é ["Queimados, RJ"]. Preferência ("de preferência morar perto") não conta, nem o \
-local de trabalho. Quando a exigência for um estado, uma região ou "proximidades" sem município \
-nomeado, use lista vazia.
+local de trabalho, nem a exigência que aceita alternativa ("residir no Rio ou ter fácil acesso"). \
+Bairro não é município: "residir em Jacarepaguá" fica de fora. Quando a exigência for um \
+estado, uma região ou "proximidades" sem município nomeado, use lista vazia.
 - cursos_aceitos: os cursos de graduação ou nível técnico que a vaga lista como aceitos, um por \
 item, com o nome como aparece no anúncio e sem os sufixos "e áreas afins" ou "ou correlatas". \
 Use lista vazia quando a vaga não listar curso algum.
