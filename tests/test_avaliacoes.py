@@ -2315,3 +2315,50 @@ def test_formatura_e_estimada_pela_data_de_brasilia():
     )
 
     assert not any("formatura" in aviso for aviso in resultado.avisos_objetivos)
+
+
+def morador_de(cidade: str) -> Perfil:
+    return perfil().model_copy(update={"cidade": cidade})
+
+
+def test_vaga_que_exige_morar_em_outra_cidade_fica_abaixo_da_nota_minima_com_aviso():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ"]), morador_de("Rio de Janeiro, RJ")
+    )
+
+    assert resultado.nota == 35
+    assert "Exige morar em Queimados, RJ" in resultado.avisos_objetivos
+
+
+def test_exigencia_de_moradia_atendida_nao_muda_a_nota():
+    sem_exigencia = resultado_da(extracao(), morador_de("Queimados, RJ"))
+    com_exigencia = resultado_da(
+        extracao(residencia_exigida=["Queimados"]), morador_de("Queimados, RJ")
+    )
+
+    assert com_exigencia.nota == sem_exigencia.nota > 35
+    assert not any(aviso.startswith("Exige morar") for aviso in com_exigencia.avisos_objetivos)
+
+
+def test_basta_morar_em_uma_das_cidades_exigidas():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ", "Rio de Janeiro, RJ"]),
+        morador_de("Rio de Janeiro"),
+    )
+
+    assert resultado.nota > 35
+
+
+def test_cidade_da_mesma_regiao_nao_atende_a_exigencia_de_moradia():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ", "Japeri, RJ"]), morador_de("Niterói, RJ")
+    )
+
+    assert resultado.nota == 35
+    assert "Exige morar em Queimados, RJ ou Japeri, RJ" in resultado.avisos_objetivos
+
+
+def test_lista_de_moradia_so_com_espacos_nao_e_exigencia():
+    sem_exigencia = resultado_da(extracao())
+
+    assert resultado_da(extracao(residencia_exigida=["  "])).nota == sem_exigencia.nota

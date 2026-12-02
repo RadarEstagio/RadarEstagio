@@ -49,6 +49,8 @@ AVISO_PERIODO_ABAIXO_DO_MINIMO = "Exige a partir do {periodo}º período"
 LIMITE_FORMATURA_FORA_DA_JANELA = 35
 AVISO_FORMATURA_A_PARTIR_DE = "Pede formatura a partir de {mes}"
 AVISO_FORMATURA_ATE = "Pede formatura até {mes}"
+LIMITE_RESIDENCIA_EM_OUTRA_CIDADE = 35
+AVISO_RESIDENCIA_EM_OUTRA_CIDADE = "Exige morar em {cidades}"
 AREAS_RECONHECIDAS = frozenset(area.value for area in AreaDeInteresse)
 INTERESSE_SEM_AREA_RECONHECIDA = 0.5
 AVISO_FORA_DAS_AREAS_DE_INTERESSE = "Fora das suas áreas de interesse"
@@ -458,6 +460,8 @@ def _calcular_nota(
     nota = min(nota, _limite_por_interesse(extracao, perfil, interesse))
     nota = min(nota, _limite_por_curso(niveis))
     nota = min(nota, _limite_por_periodo(extracao, perfil))
+    if exige_morar_em_outra_cidade(extracao, perfil):
+        nota = min(nota, LIMITE_RESIDENCIA_EM_OUTRA_CIDADE)
     if (
         limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
         is not None
@@ -525,9 +529,26 @@ def _avisos_objetivos(
     violado = limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
     if violado is not None:
         avisos.append(aviso_da_formatura(extracao, violado))
+    if exige_morar_em_outra_cidade(extracao, perfil):
+        avisos.append(
+            AVISO_RESIDENCIA_EM_OUTRA_CIDADE.format(
+                cidades=" ou ".join(_cidades_de_residencia(extracao))
+            )
+        )
     if _nota_sem_habilidades_declaradas(extracao, perfil):
         avisos.append(AVISO_SEM_HABILIDADES_NO_PERFIL)
     return avisos
+
+
+def exige_morar_em_outra_cidade(extracao: ExtracaoDaVaga, perfil: Perfil) -> bool:
+    cidades = _cidades_de_residencia(extracao)
+    return bool(cidades) and not any(
+        proximidade(cidade, perfil.cidade) is Proximidade.MESMA_CIDADE for cidade in cidades
+    )
+
+
+def _cidades_de_residencia(extracao: ExtracaoDaVaga) -> list[str]:
+    return [cidade.strip() for cidade in extracao.residencia_exigida if cidade.strip()]
 
 
 def aviso_da_formatura(extracao: ExtracaoDaVaga, violado: LimiteDeFormatura) -> str:
