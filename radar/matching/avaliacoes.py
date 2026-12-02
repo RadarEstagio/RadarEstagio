@@ -17,7 +17,7 @@ from radar.domain.models import (
     ResultadoMatch,
     Vaga,
 )
-from radar.domain.regioes import Proximidade, proximidade
+from radar.domain.regioes import Proximidade, municipio_conhecido, proximidade
 from radar.matching.compatibilidade import (
     LimiteDeFormatura,
     NiveisDeCompatibilidade,
@@ -560,13 +560,15 @@ def _avisos_objetivos(
 
 def exige_morar_em_outra_cidade(extracao: ExtracaoDaVaga, perfil: Perfil) -> bool:
     cidades = _cidades_de_residencia(extracao)
-    return bool(cidades) and not any(
+    if not cidades or not municipio_conhecido(perfil.cidade):
+        return False
+    return not any(
         proximidade(cidade, perfil.cidade) is Proximidade.MESMA_CIDADE for cidade in cidades
     )
 
 
 def _cidades_de_residencia(extracao: ExtracaoDaVaga) -> list[str]:
-    return [cidade.strip() for cidade in extracao.residencia_exigida if cidade.strip()]
+    return [cidade.strip() for cidade in extracao.residencia_exigida if municipio_conhecido(cidade)]
 
 
 def aviso_da_formatura(extracao: ExtracaoDaVaga, violado: LimiteDeFormatura) -> str:
