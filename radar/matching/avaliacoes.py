@@ -57,6 +57,7 @@ AVISO_FORMATURA_ATE = "Pede formatura até {mes}"
 LIMITE_RESIDENCIA_EM_OUTRA_CIDADE = 35
 RETICENCIAS = ("...", "…")
 PARENTESE_COM_INICIO_CORTADO = re.compile(r"[^().,;:!?\n]*\)")
+ITEM_DE_LISTA_NUMERADA = re.compile(r"(?:^|\s)(?:\d{1,2}|[a-zA-Z])\)$")
 MENCAO_A_MODALIDADE = re.compile(
     r"presencia|remot|h[ií]brid|home[\s-]?office|teletrabalho", re.IGNORECASE
 )
@@ -444,18 +445,20 @@ def _com_modalidade_extraida(vaga: Vaga, extracao: ExtracaoDaVaga) -> Vaga:
     if vaga.modalidade is not None:
         return vaga
     extraida = extracao.modalidade_reconhecida()
-    if extraida is None or modalidade_so_em_parentese_cortado(vaga.descricao):
+    if extraida is None or modalidade_so_em_parentese_cortado(vaga):
         return vaga
     return vaga.model_copy(update={"modalidade": extraida})
 
 
-def modalidade_so_em_parentese_cortado(descricao: str) -> bool:
-    texto = descricao.strip()
+def modalidade_so_em_parentese_cortado(vaga: Vaga) -> bool:
+    texto = vaga.descricao.strip()
     if not texto.startswith(RETICENCIAS):
+        return False
+    if MENCAO_A_MODALIDADE.search(f"{vaga.titulo} {vaga.localizacao}"):
         return False
     corpo = texto.lstrip(".… ")
     cortado = PARENTESE_COM_INICIO_CORTADO.match(corpo)
-    if cortado is None:
+    if cortado is None or ITEM_DE_LISTA_NUMERADA.search(cortado.group()):
         return False
     return bool(MENCAO_A_MODALIDADE.search(cortado.group())) and not MENCAO_A_MODALIDADE.search(
         corpo[cortado.end() :]

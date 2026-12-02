@@ -2394,12 +2394,26 @@ def test_modalidade_dentro_de_parentese_cortado_no_inicio_nao_entra_na_vaga():
         "...Estágio presencial em SP. Requisitos: 1) cursando Direito; 2) Excel...",
         "...presencial, ver site :) obrigado...",
         "...presencial em SP, requisitos 1) cursando Direito...",
+        "...Atuação 100% presencial 2) Conhecimento em Excel...",
+        "...Estágio presencial a) cursando Direito b) Excel...",
     ],
 )
 def test_modalidade_fora_de_parentese_cortado_continua_valendo(trecho):
     resultado = pontuar(vaga_da_jooble(trecho), extracao(modalidade="presencial"), perfil())
 
     assert resultado.vaga.modalidade is Modalidade.PRESENCIAL
+
+
+@pytest.mark.parametrize(
+    "alteracao",
+    [{"titulo": "Estágio Remoto em Marketing"}, {"localizacao": "Remoto"}],
+)
+def test_modalidade_no_titulo_ou_no_local_vale_mesmo_com_parentese_cortado(alteracao):
+    vaga_remota = vaga_da_jooble("...remoto); Bolsa de R$ 1.200...").model_copy(update=alteracao)
+
+    resultado = pontuar(vaga_remota, extracao(modalidade="remoto"), perfil())
+
+    assert resultado.vaga.modalidade is Modalidade.REMOTO
 
 
 def test_bairro_na_exigencia_de_moradia_nao_veta_quem_mora_na_cidade():
