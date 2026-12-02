@@ -34,6 +34,12 @@ diferentes; use lista vazia quando nenhuma se aplicar com clareza.
 - modalidade: "remoto", "hibrido" ou "presencial" quando a vaga declarar o regime de \
 trabalho com clareza no texto; null quando não declarar. Nunca deduza pela cidade nem pela \
 empresa.
+- residencia_exigida: os municípios em que a vaga exige que o estudante more, um por item, no \
+formato "Cidade, UF". Só quando o anúncio exigir a moradia com clareza ("precisa residir em \
+Queimados", "somente para quem mora em Campinas"). "Residir em Queimados ou municípios \
+adjacentes" é ["Queimados, RJ"]. Preferência ("de preferência morar perto") não conta, nem o \
+local de trabalho. Quando a exigência for um estado, uma região ou "proximidades" sem município \
+nomeado, use lista vazia.
 - cursos_aceitos: os cursos de graduação ou nível técnico que a vaga lista como aceitos, um por \
 item, com o nome como aparece no anúncio e sem os sufixos "e áreas afins" ou "ou correlatas". \
 Use lista vazia quando a vaga não listar curso algum.
