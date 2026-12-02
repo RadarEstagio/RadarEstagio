@@ -195,6 +195,18 @@ def test_reserva_mantem_os_limites_objetivos_da_vaga():
     assert reservadas[0].nota == 30
 
 
+@pytest.mark.parametrize("areas", [["rotinas_administrativas"], []])
+def test_reserva_mantem_o_teto_de_quem_nao_mora_na_cidade_exigida(areas):
+    _, reservadas = reserva(
+        {1: areas},
+        perfil([AreaDeInteresse.GESTAO_DE_PROJETOS]),
+        alteracoes={1: {"residencia_exigida": ["Queimados, RJ"]}},
+    )
+
+    assert reservadas[0].nota == 35
+    assert "Exige morar em Queimados, RJ" in reservadas[0].avisos_objetivos
+
+
 def test_computacao_nao_tem_reserva_porque_outra_subarea_e_outra_profissao():
     novas, reservadas = reserva(
         {1: ["suporte_tecnico"]},
