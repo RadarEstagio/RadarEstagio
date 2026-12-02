@@ -2333,7 +2333,7 @@ def test_vaga_que_exige_morar_em_outra_cidade_fica_abaixo_da_nota_minima_com_avi
 def test_exigencia_de_moradia_atendida_nao_muda_a_nota():
     sem_exigencia = resultado_da(extracao(), morador_de("Queimados, RJ"))
     com_exigencia = resultado_da(
-        extracao(residencia_exigida=["Queimados"]), morador_de("Queimados, RJ")
+        extracao(residencia_exigida=["Queimados, RJ"]), morador_de("Queimados, RJ")
     )
 
     assert com_exigencia.nota == sem_exigencia.nota > 35
@@ -2358,10 +2358,12 @@ def test_cidade_da_mesma_regiao_nao_atende_a_exigencia_de_moradia():
     assert "Exige morar em Queimados, RJ ou Japeri, RJ" in resultado.avisos_objetivos
 
 
-def test_lista_de_moradia_so_com_espacos_nao_e_exigencia():
-    sem_exigencia = resultado_da(extracao())
+def test_municipio_sem_estado_nao_e_exigencia_porque_pode_ser_bairro_de_outra_cidade():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Santo Amaro"]), morador_de("São Paulo, SP")
+    )
 
-    assert resultado_da(extracao(residencia_exigida=["  "])).nota == sem_exigencia.nota
+    assert resultado.nota > 35
 
 
 def vaga_da_jooble(descricao: str) -> Vaga:
