@@ -1645,27 +1645,32 @@ O lixo foi a vaga de nota mais alta do dia, e três ajustes saíram dela e das v
   marcado uma delas. Agora a vaga que exige morar em municípios onde o perfil não mora fica
   em 35, com o aviso "Exige morar em Queimados, RJ"; mesma região não atende. Só conta município do
   catálogo do IBGE: "Residir em Jacarepaguá", "em OSWALDO CRUZ (RJ)" e "em Inhaúma/RJ" aparecem nos
-  anúncios, e não sabemos o bairro de ninguém. Cidade do perfil fora do catálogo também não é
-  vetada. "Ou municípios adjacentes" e "ou cidades próximas" ficam só com o município nomeado: a
-  vizinha perde a vaga, porque o catálogo não tem a lista de limítrofes. A instrução foi medida no
-  Gemini com 17 anúncios do banco (exigência clara, várias cidades, bairro, preferência, "ou ter
-  fácil acesso", "condomínios residenciais"): 16 batem, e o que falta ("SJC ou Jacareí") sai vazio,
-  o lado que não veta. Entre os 279 envios de 17 a 30/11, os que exigiam moradia eram da cidade do
+  anúncios, e não sabemos o bairro de ninguém; o município só conta com o estado ("Santo Amaro"
+  sozinho viraria o da Bahia e vetaria quem mora em São Paulo). Cidade do perfil fora do catálogo
+  também não é vetada. A cidade do perfil é "onde você procura vaga", e vale aqui como moradia:
+  quem mora em Queimados e marcou o Rio perde a vaga exclusiva de Queimados. "Ou municípios adjacentes" e "ou cidades próximas" ficam só com o município nomeado: a
+  vizinha perde a vaga, porque o catálogo não tem a lista de limítrofes; capital com a região
+  metropolitana ("São Paulo ou Grande SP") fica vazia, para não vetar quem mora em Guarulhos. A
+  instrução foi medida no Gemini com 27 anúncios do banco (exigência clara, várias cidades,
+  abreviação, bairro, preferência, "ou ter fácil acesso", "capital ou Grande ABC", "condomínios
+  residenciais"): os 27 batem. Entre os 279 envios de 17 a 30/11, os que exigiam moradia eram da cidade do
   próprio perfil ou de bairro, então a regra não teria mudado a simulação. O campo novo muda a
-  `VERSAO_DA_EXTRACAO` e reextrai as candidatas no diário seguinte.
+  `VERSAO_DA_EXTRACAO` para `30c2ad7c` e reextrai as candidatas no diário seguinte.
 - **Reserva aceita vaga sem subárea do curso** (`entra_na_reserva` em `matching/reserva.py`). O
   programa de estágio 2027.1 da Foresea, no Rio e aberto a Administração, ficou em 54 para o perfil
   de Administração (teto de descrição incompleta e meio fator de interesse) e não podia entrar na
   reserva, que só aceitava vaga de outra subárea; foi no lugar dele uma vaga de BH em home office.
   Agora entra também a vaga sem subárea reconhecida cuja área é a do curso ou que lista o curso
-  (lista com "qualquer curso" não conta), com o aviso "Sem área identificada no anúncio". Nos 13
+  (lista com "qualquer curso" não conta), com o aviso "Sem área identificada no anúncio". O log do
+  diário passa a dizer só "pela reserva do dia vazio". Nos 13
   dias simulados entra 1 vaga a mais, aceitável (PPSA); no replay de 02/12, a Foresea e o estágio
   de planejamento da Azzas no Rio, este com um trecho que só fala da empresa.
 - **Modalidade lida em parêntese cortado não vale** (`modalidade_so_em_parentese_cortado`). O
   trecho da Jooble da WPP Media começava em "...presencial);", o fim de "híbrido (remoto e
   presencial)", como diz o anúncio de BI da mesma empresa, e a vaga foi como presencial para um
   perfil híbrido. A modalidade extraída é ignorada quando a única menção a ela está num parêntese
-  cujo começo o trecho cortou. Medido antes: das 132 extrações da Jooble, 5 citavam a modalidade
+  cujo começo o trecho cortou, antes da primeira pontuação (a lista "1) cursando" não conta).
+  Medido antes: das 132 extrações da Jooble, 5 citavam a modalidade
   só no início cortado, e 4 estavam certas ("híbrido (remoto e presencial)" inteiro, "TI –
   REMOTO"); por isso a regra é a do parêntese e não a do início cortado. Nas 6.549 extrações do
   banco, só a da WPP Media muda.
