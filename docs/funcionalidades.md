@@ -368,12 +368,15 @@ Python compara curso, período, habilidades, área, interesses e logística.
 30/11).
 Ficam em 35, abaixo do corte: curso de outra área, período abaixo do mínimo, vaga fora das áreas
 de interesse marcadas (inclusive outra subárea do mesmo campo) e previsão de formatura fora da
-janela pedida pela vaga, quando a duração do curso é conhecida. Ficam em 30: modalidade
+janela pedida pela vaga, quando a duração do curso é conhecida, e vaga que exige morar num
+município onde a pessoa não mora (bairro não conta; 02/12/2026). Ficam em 30: modalidade
 incompatível (presencial para quem é remoto e remota para quem é presencial) e vaga de outra cidade
 que não declara trabalho remoto. Para quem é de computação, "informática" conta como atendida.
 Num dia sem nenhuma vaga das áreas marcadas, até 3 de outra subárea do curso chegam com a nota de
 quem não marcou área e o aviso "Fora das áreas que você marcou"; computação fica sem essa reserva
-(01/12/2026).
+(01/12/2026). Desde 02/12, entra também a vaga do curso sem subárea identificada, com o aviso
+"Sem área identificada no anúncio". Modalidade lida num parêntese que o trecho da fonte cortou no
+começo não conta.
 **Código de referência:** `radar/matching/avaliacoes.py`, `compatibilidade.py`, `reserva.py`.
 
 #### 10. Histórico por perfil
