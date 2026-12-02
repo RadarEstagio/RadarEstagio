@@ -246,6 +246,11 @@ Qualidade das recomendações:
   avaliação depois do merge, separando as vagas que vieram pela reserva: o aviso não vai para o
   banco nem para o log, que é público; elas são as enviadas sem subárea marcada no perfil, o que
   só vale enquanto o perfil não mudar as áreas.
+- **Exigência de moradia (02/12).** Vaga que exige morar num município fica em 35 para quem mora
+  fora dele; exigência de bairro ("residir em Jacarepaguá") passa, porque o perfil não tem bairro,
+  e "ou cidades vizinhas" tira a vaga da vizinha, porque não há lista de limítrofes. Conferir na
+  próxima avaliação se aparece vaga de bairro distante ou vizinha perdida
+  ([decisões do motor](decisoes-do-motor.md#ajustes-pelo-diário-de-0212-02122026)).
 - **Busca remota (01/12) sem medição de produção.** Três buscas nacionais por frase na Adzuna;
   quantas vagas novas trazem, quantas passam no pré-filtro e quanto custam de extração só se vê no
   resumo dos próximos diários. A Jooble não ganhou busca equivalente.

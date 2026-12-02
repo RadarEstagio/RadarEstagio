@@ -32,7 +32,8 @@ das revisões de 08 a 10/09, e a regra que cada uma deixou já vale nas seções
   - [Pontuação: por que os pesos são estes](#pontuação-por-que-os-pesos-são-estes)
   - [Viés conhecido do ranking](#viés-conhecido-do-ranking-03092026)
   - [Limpeza pela avaliação dos envios](#limpeza-pela-avaliação-dos-envios-30112026), com os
-    [ajustes antes do merge](#ajustes-antes-do-merge-01122026)
+    [ajustes antes do merge](#ajustes-antes-do-merge-01122026) e os
+    [ajustes pelo diário de 02/12](#ajustes-pelo-diário-de-0212-02122026)
 - **Entrega e feedback**
   - [Entrega no Telegram](#entrega-no-telegram-10092026)
   - [Bot bloqueado e pausa por recusa](#bot-bloqueado-e-pausa-por-recusa-15112026)
@@ -606,7 +607,9 @@ distante, lendo `radar/domain/regioes_imediatas.json` (510 regiões, gerado por
 
 Limite conhecido: a região imediata do Rio tem 21 municípios e inclui Saquarema e Mangaratiba, a
 cerca de 100 km. Se o feedback "local ou modalidade" apontar esses casos, o ajuste é uma lista de
-exceções ou a região metropolitana, não voltar ao nome exato.
+exceções ou a região metropolitana, não voltar ao nome exato. Vaga que exige morar num município
+não aceita a região: fica em 35 para quem mora fora dele (02/12/2026, [ajustes pelo diário de
+02/12](#ajustes-pelo-diário-de-0212-02122026)).
 
 ## Áreas: uma fonte só para curso, vaga, banco e site (08/09/2026)
 
@@ -1627,6 +1630,50 @@ segurança. Saem também as duas cópias de "Estágio em Administração" com o 
 não informada" (Buscar Vagas e Divulgar Vagas), as duas da NUBE, cuja marca só aparece no logo da
 página, e a de TI na Faria Lima (R$ 1.800 a R$ 2.500), que a API entrega sem o nome da empresa;
 esta era aceitável, e é o custo conhecido do corte de empresa sem nome.
+
+### Ajustes pelo diário de 02/12 (02/12/2026)
+
+O primeiro diário com as regras de 01/12 mandou 7 vagas a 4 perfis, lidas uma a uma e com as 4
+páginas da Adzuna abertas (no ar e com o mesmo texto): 3 boas, 2 aceitáveis, 1 fraca e 1 lixo.
+O lixo foi a vaga de nota mais alta do dia, e três ajustes saíram dela e das vizinhas:
+
+- **Exigência de morar num município** (`residencia_exigida` na extração,
+  `exige_morar_em_outra_cidade` em `matching/avaliacoes.py`). O Isaias Santos Advogados dizia
+  "Precisa residir em Queimados ou municípios adjacentes" e foi com nota 95 para uma estudante do
+  Rio: a extração não guardava a exigência, e Queimados é da região imediata do Rio, que só tira
+  2,5 pontos. O mesmo anúncio foi coletado 8 vezes desde 22/10, e o julgamento de 02/12 já tinha
+  marcado uma delas. Agora a vaga que exige morar em municípios onde o perfil não mora fica
+  em 35, com o aviso "Exige morar em Queimados, RJ"; mesma região não atende. Só conta município do
+  catálogo do IBGE: "Residir em Jacarepaguá", "em OSWALDO CRUZ (RJ)" e "em Inhaúma/RJ" aparecem nos
+  anúncios, e não sabemos o bairro de ninguém. Cidade do perfil fora do catálogo também não é
+  vetada. "Ou municípios adjacentes" e "ou cidades próximas" ficam só com o município nomeado: a
+  vizinha perde a vaga, porque o catálogo não tem a lista de limítrofes. A instrução foi medida no
+  Gemini com 17 anúncios do banco (exigência clara, várias cidades, bairro, preferência, "ou ter
+  fácil acesso", "condomínios residenciais"): 16 batem, e o que falta ("SJC ou Jacareí") sai vazio,
+  o lado que não veta. Entre os 279 envios de 17 a 30/11, os que exigiam moradia eram da cidade do
+  próprio perfil ou de bairro, então a regra não teria mudado a simulação. O campo novo muda a
+  `VERSAO_DA_EXTRACAO` e reextrai as candidatas no diário seguinte.
+- **Reserva aceita vaga sem subárea do curso** (`entra_na_reserva` em `matching/reserva.py`). O
+  programa de estágio 2027.1 da Foresea, no Rio e aberto a Administração, ficou em 54 para o perfil
+  de Administração (teto de descrição incompleta e meio fator de interesse) e não podia entrar na
+  reserva, que só aceitava vaga de outra subárea; foi no lugar dele uma vaga de BH em home office.
+  Agora entra também a vaga sem subárea reconhecida cuja área é a do curso ou que lista o curso
+  (lista com "qualquer curso" não conta), com o aviso "Sem área identificada no anúncio". Nos 13
+  dias simulados entra 1 vaga a mais, aceitável (PPSA); no replay de 02/12, a Foresea e o estágio
+  de planejamento da Azzas no Rio, este com um trecho que só fala da empresa.
+- **Modalidade lida em parêntese cortado não vale** (`modalidade_so_em_parentese_cortado`). O
+  trecho da Jooble da WPP Media começava em "...presencial);", o fim de "híbrido (remoto e
+  presencial)", como diz o anúncio de BI da mesma empresa, e a vaga foi como presencial para um
+  perfil híbrido. A modalidade extraída é ignorada quando a única menção a ela está num parêntese
+  cujo começo o trecho cortou. Medido antes: das 132 extrações da Jooble, 5 citavam a modalidade
+  só no início cortado, e 4 estavam certas ("híbrido (remoto e presencial)" inteiro, "TI –
+  REMOTO"); por isso a regra é a do parêntese e não a do início cortado. Nas 6.549 extrações do
+  banco, só a da WPP Media muda.
+
+Replay do diário de 02/12 com estas regras e a extração de Queimados refeita pelo Gemini: a de
+Queimados sai (35, com o aviso), o perfil de Administração recebe a Foresea e a Azzas além da de BH,
+e a da WPP Media vai sem modalidade, com nota 59 em vez de 56. O perfil de computação do Rio
+continua sem vaga: as 4 candidatas eram suporte, audiovisual e BI híbrido em São Paulo.
 
 ## Entrega no Telegram (10/09/2026)
 
