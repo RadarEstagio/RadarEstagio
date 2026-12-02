@@ -51,7 +51,7 @@ AVISO_FORMATURA_A_PARTIR_DE = "Pede formatura a partir de {mes}"
 AVISO_FORMATURA_ATE = "Pede formatura até {mes}"
 LIMITE_RESIDENCIA_EM_OUTRA_CIDADE = 35
 RETICENCIAS = ("...", "…")
-PARENTESE_COM_INICIO_CORTADO = re.compile(r"[^()]*\)")
+PARENTESE_COM_INICIO_CORTADO = re.compile(r"[^().;:!?\n]*\)")
 MENCAO_A_MODALIDADE = re.compile(
     r"presencia|remot|h[ií]brid|home[\s-]?office|teletrabalho", re.IGNORECASE
 )

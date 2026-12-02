@@ -2389,6 +2389,8 @@ def test_modalidade_dentro_de_parentese_cortado_no_inicio_nao_entra_na_vaga():
         "...VAGA DE ESTÁGIO EM TI – REMOTO ENVIAR PARA o e-mail (até sexta)...",
         "Modelo de trabalho: presencial); escritório no centro.",
         "...para 10 vagas); Bolsa de R$ 1.500 e vale-transporte...",
+        "...Estágio presencial em SP. Requisitos: 1) cursando Direito; 2) Excel...",
+        "...presencial, ver site :) obrigado...",
     ],
 )
 def test_modalidade_fora_de_parentese_cortado_continua_valendo(trecho):
