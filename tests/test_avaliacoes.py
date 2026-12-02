@@ -2412,14 +2412,33 @@ def test_bairro_na_exigencia_de_moradia_nao_veta_quem_mora_na_cidade():
     assert not any(aviso.startswith("Exige morar") for aviso in resultado.avisos_objetivos)
 
 
-def test_bairro_ao_lado_de_municipio_so_o_municipio_entra_no_aviso():
+@pytest.mark.parametrize(
+    ("residencia_exigida", "cidade"),
+    [
+        (["Jacarepaguá, RJ", "Niterói, RJ"], "Rio de Janeiro, RJ"),
+        (["São Paulo, SP", "Osasco"], "Osasco, SP"),
+        (["São Paulo, SP", "Grande São Paulo, SP"], "Guarulhos, SP"),
+        (["Rio de Janeiro, RJ", "Baixada Fluminense, RJ"], "Nova Iguaçu, RJ"),
+        (["Queimados, RJ", "Japery, RJ"], "Japeri, RJ"),
+        (["São Paulo, SP", "Mogi das Cruzes - SP"], "Mogi das Cruzes, SP"),
+    ],
+)
+def test_alternativa_que_nao_e_municipio_com_estado_cancela_a_exigencia_de_moradia(
+    residencia_exigida, cidade
+):
+    resultado = resultado_da(extracao(residencia_exigida=residencia_exigida), morador_de(cidade))
+
+    assert resultado.nota > 35
+    assert not any(aviso.startswith("Exige morar") for aviso in resultado.avisos_objetivos)
+
+
+def test_cidade_repetida_na_exigencia_aparece_uma_vez_no_aviso():
     resultado = resultado_da(
-        extracao(residencia_exigida=["Jacarepaguá, RJ", "Niterói, RJ"]),
+        extracao(residencia_exigida=["Queimados, RJ", " Queimados, RJ"]),
         morador_de("Rio de Janeiro, RJ"),
     )
 
-    assert resultado.nota == 35
-    assert "Exige morar em Niterói, RJ" in resultado.avisos_objetivos
+    assert "Exige morar em Queimados, RJ" in resultado.avisos_objetivos
 
 
 def test_cidade_do_perfil_fora_do_catalogo_nao_e_vetada_pela_exigencia_de_moradia():

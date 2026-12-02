@@ -117,3 +117,4 @@ def test_exigencia_de_moradia_e_extraida_como_municipios():
     assert '["Queimados, RJ"]' in INSTRUCAO_DE_EXTRACAO
     assert "Bairro não é município" in INSTRUCAO_DE_EXTRACAO
     assert "Grande SP" in INSTRUCAO_DE_EXTRACAO
+    assert "residir em Jacarepaguá ou Niterói" in INSTRUCAO_DE_EXTRACAO

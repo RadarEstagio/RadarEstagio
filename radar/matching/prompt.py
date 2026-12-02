@@ -41,10 +41,11 @@ Queimados", "somente para quem mora em Campinas"). Liste todos os municípios no
 "residir em Queimados ou municípios adjacentes" é ["Queimados, RJ"]; "residir em Jundiaí ou \
 cidades próximas" é ["Jundiaí, SP"]. Preferência ("de preferência morar perto") não conta, nem \
 o local de trabalho, nem a moradia que o anúncio troca por outra condição ("residir no Rio ou \
-ter fácil acesso"). Bairro não é município: "residir em Jacarepaguá" fica de fora. Quando a \
-exigência for um estado, uma região ou "proximidades" sem município nomeado, use lista vazia; \
-quando incluir uma região metropolitana ou outra região inteira ("residir em São Paulo ou Grande \
-SP", "capital ou Grande ABC"), também use lista vazia.
+ter fácil acesso"). Bairro não é município. Quando a exigência for um bairro, um estado, uma \
+região ou "proximidades" sem município nomeado, use lista vazia. Quando uma das alternativas for \
+um bairro, uma região metropolitana ou outra região com nome, a lista também fica vazia, mesmo \
+com um município ao lado: "residir em Jacarepaguá ou Niterói", "residir em São Paulo ou Grande \
+SP", "morar em Campinas ou região metropolitana de Campinas" e "capital ou Grande ABC" são [].
 - cursos_aceitos: os cursos de graduação ou nível técnico que a vaga lista como aceitos, um por \
 item, com o nome como aparece no anúncio e sem os sufixos "e áreas afins" ou "ou correlatas". \
 Use lista vazia quando a vaga não listar curso algum.

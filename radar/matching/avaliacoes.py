@@ -573,11 +573,10 @@ def exige_morar_em_outra_cidade(extracao: ExtracaoDaVaga, perfil: Perfil) -> boo
 
 
 def _cidades_de_residencia(extracao: ExtracaoDaVaga) -> list[str]:
-    return [
-        cidade.strip()
-        for cidade in extracao.residencia_exigida
-        if municipio_conhecido_com_estado(cidade)
-    ]
+    cidades = list(dict.fromkeys(cidade.strip() for cidade in extracao.residencia_exigida))
+    if not all(municipio_conhecido_com_estado(cidade) for cidade in cidades):
+        return []
+    return cidades
 
 
 def aviso_da_formatura(extracao: ExtracaoDaVaga, violado: LimiteDeFormatura) -> str:
