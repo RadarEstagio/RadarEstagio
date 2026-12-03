@@ -239,7 +239,7 @@ Qualidade das recomendações:
   envios de 17 a 30/11 ([decisões do motor](decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
   Falta repetir a mesma avaliação sobre duas semanas de envios depois do merge (sinal: 60% ou
   mais de aceitáveis ou melhores, contra 33% antes; a simulação de 01/12 deu 69%) e conferir no resumo das 07:23 a reextração
-  pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2` (e para `30c2ad7c` depois dos ajustes de 02/12).
+  pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2` (e para `5e1a5d31` depois dos ajustes de 02/12).
 - **Reserva do dia vazio (01/12).** Resolveu o perfil de Administração de interesse estreito (de 0
   para vaga em 11 dos 13 dias na simulação), com 3 lixo em 19. Computação ficou sem reserva; as
   outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir na
@@ -249,10 +249,11 @@ Qualidade das recomendações:
   manda (teto de 65), e essas não se distinguem sem o aviso. Se a avaliação precisar separar,
   gravar o caminho de cada envio.
 - **Exigência de moradia (02/12).** Vaga que exige morar num município fica em 35 para quem mora
-  fora dele; exigência de bairro ("residir em Jacarepaguá") passa, porque o perfil não tem bairro,
-  "ou cidades vizinhas" tira a vaga da vizinha, porque não há lista de limítrofes, e a cidade do
-  perfil é onde a pessoa procura vaga, não necessariamente onde mora. Conferir na
-  próxima avaliação se aparece vaga de bairro distante ou vizinha perdida
+  fora dele; exigência de bairro ("residir em Jacarepaguá"), sozinho ou como alternativa, passa,
+  porque o perfil não tem bairro, "ou cidades vizinhas" tira a vaga da vizinha, porque não há
+  lista de limítrofes, e a cidade do perfil é onde a pessoa procura vaga, não necessariamente onde
+  mora. O Gemini erra 2 em 140 para o lado de vetar a vizinha ("e/ou ter fácil acesso"). Conferir
+  na próxima avaliação se aparece vaga de bairro distante ou vizinha perdida
   ([decisões do motor](decisoes-do-motor.md#ajustes-pelo-diário-de-0212-02122026)).
 - **Busca remota (01/12) sem medição de produção.** Três buscas nacionais por frase na Adzuna;
   quantas vagas novas trazem, quantas passam no pré-filtro e quanto custam de extração só se vê no

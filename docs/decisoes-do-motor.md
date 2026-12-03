@@ -1650,13 +1650,23 @@ lixo foi a vaga de nota mais alta do dia, e três ajustes saíram dela e das viz
   vetada. A cidade do perfil é "onde você procura vaga", e vale aqui como moradia: quem mora em
   Queimados e marcou o Rio perde a vaga exclusiva de Queimados. "Ou municípios adjacentes" e "ou
   cidades próximas" ficam só com o município nomeado: a vizinha perde a vaga, porque o catálogo não
-  tem a lista de limítrofes; capital com a região metropolitana ("São Paulo ou Grande SP") fica
-  vazia, para não vetar quem mora em Guarulhos. A instrução foi medida no Gemini com 27 anúncios do
-  banco (exigência clara, várias cidades, abreviação, bairro, preferência, "ou ter fácil acesso",
-  "capital ou Grande ABC", "condomínios residenciais"): os 27 batem. Entre os 279 envios de 17 a
-  30/11, os que exigiam moradia eram da cidade do próprio perfil ou de bairro, então a regra não
-  teria mudado a simulação. O campo novo muda a `VERSAO_DA_EXTRACAO` para `30c2ad7c` e reextrai as
-  candidatas no diário seguinte.
+  tem a lista de limítrofes. Quando uma das alternativas não é município com estado (bairro,
+  "Grande SP", "região metropolitana de Campinas", nome com erro), a exigência inteira cai: tirar
+  só a alternativa deixaria a exigência mais estreita que o anúncio, e "Jacarepaguá ou Niterói"
+  vetaria quem mora no Rio (achado da terceira auditoria). O prompt pede lista vazia nesses casos,
+  e o código cancela o veto se o Gemini mandar a alternativa mesmo assim. A instrução foi medida no
+  Gemini com 27 anúncios do banco (exigência clara, várias cidades, abreviação, bairro,
+  preferência, "ou ter fácil acesso", "capital ou Grande ABC", "condomínios residenciais") e 8
+  frases montadas (bairro ou município, capital ou região metropolitana, "ou cidades vizinhas"),
+  em quatro rodadas: 138 de 140 batem. Os dois erros vetam vizinho da mesma região: "Resida em Rio
+  de Janeiro/RJ e/ou ter fácil acesso" virou o Rio em 2 rodadas, e "São Paulo - Capital ou Grande
+  ABC" virou São Paulo em 1. Nas mesmas 100 candidatas recentes extraídas com o prompt de antes e
+  o novo, os outros campos mudam no ritmo do ruído do próprio Gemini (a extração gravada contra a
+  refeita com o prompt de antes difere tanto quanto), só 2 vagas ganham exigência (Queimados e uma
+  de São Paulo) e, nos 8 perfis, a única nota que cruza 55 por causa do campo é a de Queimados.
+  Entre os 279 envios de 17 a 30/11, os que exigiam moradia eram da cidade do próprio perfil ou de
+  bairro, então a regra não teria mudado a simulação. O campo novo muda a `VERSAO_DA_EXTRACAO`
+  para `5e1a5d31` e reextrai as candidatas no diário seguinte.
 - **Reserva aceita vaga sem subárea do curso** (`entra_na_reserva` em `matching/reserva.py`). O
   programa de estágio 2027.1 da Foresea, no Rio e aberto a Administração, ficou em 54 para o perfil
   de Administração (teto de descrição incompleta e meio fator de interesse) e não podia entrar na
@@ -1670,7 +1680,8 @@ lixo foi a vaga de nota mais alta do dia, e três ajustes saíram dela e das viz
   da Jooble da WPP Media começava em "...presencial);", o fim de "híbrido (remoto e presencial)",
   como diz o anúncio de BI da mesma empresa, e a vaga foi como presencial para um perfil híbrido. A
   modalidade extraída é ignorada quando a única menção a ela está num parêntese cujo começo o trecho
-  cortou, antes da primeira pontuação (a lista "1) cursando" não conta). Medido antes: das 132
+  cortou, antes da primeira pontuação (a lista "1) cursando" e o item "remota 2) Excel" não
+  contam), e nunca quando o título ou o local já dizem a modalidade. Medido antes: das 132
   extrações da Jooble, 5 citavam a modalidade só no início cortado, e 4 estavam certas ("híbrido
   (remoto e presencial)" inteiro, "TI – REMOTO"); por isso a regra é a do parêntese e não a do
   início cortado. Nas 6.549 extrações do banco, só a da WPP Media muda.
