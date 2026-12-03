@@ -17,7 +17,12 @@ from radar.domain.models import (
     ResultadoMatch,
     Vaga,
 )
-from radar.domain.regioes import Proximidade, proximidade
+from radar.domain.regioes import (
+    Proximidade,
+    municipio_conhecido,
+    municipio_conhecido_com_estado,
+    proximidade,
+)
 from radar.matching.compatibilidade import (
     LimiteDeFormatura,
     NiveisDeCompatibilidade,
@@ -49,6 +54,14 @@ AVISO_PERIODO_ABAIXO_DO_MINIMO = "Exige a partir do {periodo}º período"
 LIMITE_FORMATURA_FORA_DA_JANELA = 35
 AVISO_FORMATURA_A_PARTIR_DE = "Pede formatura a partir de {mes}"
 AVISO_FORMATURA_ATE = "Pede formatura até {mes}"
+LIMITE_RESIDENCIA_EM_OUTRA_CIDADE = 35
+RETICENCIAS = ("...", "…")
+PARENTESE_COM_INICIO_CORTADO = re.compile(r"[^().,;:!?\n]*\)")
+ITEM_DE_LISTA_NUMERADA = re.compile(r"(?:^|\s)(?:\d{1,2}|[a-zA-Z])\)$")
+MENCAO_A_MODALIDADE = re.compile(
+    r"presencia|remot|h[ií]brid|home[\s-]?office|teletrabalho", re.IGNORECASE
+)
+AVISO_RESIDENCIA_EM_OUTRA_CIDADE = "Exige morar em {cidades}"
 AREAS_RECONHECIDAS = frozenset(area.value for area in AreaDeInteresse)
 INTERESSE_SEM_AREA_RECONHECIDA = 0.5
 AVISO_FORA_DAS_AREAS_DE_INTERESSE = "Fora das suas áreas de interesse"
@@ -432,9 +445,24 @@ def _com_modalidade_extraida(vaga: Vaga, extracao: ExtracaoDaVaga) -> Vaga:
     if vaga.modalidade is not None:
         return vaga
     extraida = extracao.modalidade_reconhecida()
-    if extraida is None:
+    if extraida is None or modalidade_so_em_parentese_cortado(vaga):
         return vaga
     return vaga.model_copy(update={"modalidade": extraida})
+
+
+def modalidade_so_em_parentese_cortado(vaga: Vaga) -> bool:
+    texto = vaga.descricao.strip()
+    if not texto.startswith(RETICENCIAS):
+        return False
+    if MENCAO_A_MODALIDADE.search(f"{vaga.titulo} {vaga.localizacao}"):
+        return False
+    corpo = texto.lstrip(".… ")
+    cortado = PARENTESE_COM_INICIO_CORTADO.match(corpo)
+    if cortado is None or ITEM_DE_LISTA_NUMERADA.search(cortado.group()):
+        return False
+    return bool(MENCAO_A_MODALIDADE.search(cortado.group())) and not MENCAO_A_MODALIDADE.search(
+        corpo[cortado.end() :]
+    )
 
 
 def _com_descricao_lida_na_extracao(vaga: Vaga, extracao: ExtracaoDaVaga) -> Vaga:
@@ -458,6 +486,8 @@ def _calcular_nota(
     nota = min(nota, _limite_por_interesse(extracao, perfil, interesse))
     nota = min(nota, _limite_por_curso(niveis))
     nota = min(nota, _limite_por_periodo(extracao, perfil))
+    if exige_morar_em_outra_cidade(extracao, perfil):
+        nota = min(nota, LIMITE_RESIDENCIA_EM_OUTRA_CIDADE)
     if (
         limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
         is not None
@@ -525,9 +555,31 @@ def _avisos_objetivos(
     violado = limite_de_formatura_violado(extracao, perfil, data_de_publicacao(vaga.publicada_em))
     if violado is not None:
         avisos.append(aviso_da_formatura(extracao, violado))
+    if exige_morar_em_outra_cidade(extracao, perfil):
+        avisos.append(
+            AVISO_RESIDENCIA_EM_OUTRA_CIDADE.format(
+                cidades=" ou ".join(_cidades_de_residencia(extracao))
+            )
+        )
     if _nota_sem_habilidades_declaradas(extracao, perfil):
         avisos.append(AVISO_SEM_HABILIDADES_NO_PERFIL)
     return avisos
+
+
+def exige_morar_em_outra_cidade(extracao: ExtracaoDaVaga, perfil: Perfil) -> bool:
+    cidades = _cidades_de_residencia(extracao)
+    if not cidades or not municipio_conhecido(perfil.cidade):
+        return False
+    return not any(
+        proximidade(cidade, perfil.cidade) is Proximidade.MESMA_CIDADE for cidade in cidades
+    )
+
+
+def _cidades_de_residencia(extracao: ExtracaoDaVaga) -> list[str]:
+    cidades = list(dict.fromkeys(cidade.strip() for cidade in extracao.residencia_exigida))
+    if not all(municipio_conhecido_com_estado(cidade) for cidade in cidades):
+        return []
+    return cidades
 
 
 def aviso_da_formatura(extracao: ExtracaoDaVaga, violado: LimiteDeFormatura) -> str:

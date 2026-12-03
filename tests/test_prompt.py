@@ -1,7 +1,7 @@
 import json
 from datetime import UTC, datetime
 
-from radar.domain.models import Modalidade, OrigemDoAnuncio, Vaga
+from radar.domain.models import ExtracaoDaVaga, Modalidade, OrigemDoAnuncio, Vaga
 from radar.matching.extracao import ExtracoesDeVagas
 from radar.matching.prompt import INSTRUCAO_DE_EXTRACAO, descrever_vaga, montar_prompt
 
@@ -107,3 +107,14 @@ def test_previsao_de_formatura_e_extraida_como_ano_e_mes():
     assert "formatura_ate" in INSTRUCAO_DE_EXTRACAO
     assert '"2028-12"' in INSTRUCAO_DE_EXTRACAO
     assert "Prazos relativos" in INSTRUCAO_DE_EXTRACAO
+
+
+def test_exigencia_de_moradia_e_extraida_como_municipios():
+    formato = ExtracaoDaVaga.model_json_schema()["properties"]
+
+    assert "residencia_exigida" in formato
+    assert "residencia_exigida" in INSTRUCAO_DE_EXTRACAO
+    assert '["Queimados, RJ"]' in INSTRUCAO_DE_EXTRACAO
+    assert "Bairro não é município" in INSTRUCAO_DE_EXTRACAO
+    assert "Grande SP" in INSTRUCAO_DE_EXTRACAO
+    assert "residir em Jacarepaguá ou Niterói" in INSTRUCAO_DE_EXTRACAO

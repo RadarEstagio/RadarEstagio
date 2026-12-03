@@ -176,7 +176,9 @@ mexer em coleta, pré-filtro, extração, pontuação ou mensagem, ler a seção
   dia sem vaga delas, até 3 do curso vão com aviso, fora de computação (`matching/reserva.py`).
   Não afrouxar sem repetir a avaliação dos envios
   ([limpeza](docs/decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
-- **Mesma região imediata do IBGE vale como a cidade** no pré-filtro e metade na logística.
+- **Mesma região imediata do IBGE vale como a cidade** no pré-filtro e metade na logística,
+  salvo quando a vaga exige morar num município: fica em 35 para quem mora fora (bairro não
+  conta).
 - **A conexão do banco abre em `autocommit`.** Não voltar ao padrão sem mover a fronteira da
   transação junto.
 - **Entrega:** até 7 vagas (`QUANTIDADE_VAGAS_ENVIADAS`); texto da fonte é cortado depois do
