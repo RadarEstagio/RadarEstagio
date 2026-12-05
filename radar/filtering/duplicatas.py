@@ -42,14 +42,29 @@ def palavras_iniciais(texto: str) -> set[str]:
     return set(limpar(texto).split()[:PALAVRAS_COMPARADAS_DA_DESCRICAO])
 
 
-def descricoes_semelhantes(primeira: Vaga, segunda: Vaga) -> bool:
-    palavras_primeira = palavras_iniciais(primeira.descricao)
-    palavras_segunda = palavras_iniciais(segunda.descricao)
+def palavras_do_texto_inteiro(texto: str) -> set[str]:
+    return set(limpar(texto).split())
+
+
+def palavras_semelhantes(palavras_primeira: set[str], palavras_segunda: set[str]) -> bool:
     if min(len(palavras_primeira), len(palavras_segunda)) < MINIMO_DE_PALAVRAS_PARA_COMPARAR:
         return False
     em_comum = len(palavras_primeira & palavras_segunda)
     total = len(palavras_primeira | palavras_segunda)
     return em_comum / total >= SEMELHANCA_MINIMA_ENTRE_DESCRICOES
+
+
+def descricoes_semelhantes(primeira: Vaga, segunda: Vaga) -> bool:
+    return palavras_semelhantes(
+        palavras_iniciais(primeira.descricao), palavras_iniciais(segunda.descricao)
+    )
+
+
+def descricoes_inteiras_semelhantes(primeira: Vaga, segunda: Vaga) -> bool:
+    return palavras_semelhantes(
+        palavras_do_texto_inteiro(primeira.descricao),
+        palavras_do_texto_inteiro(segunda.descricao),
+    )
 
 
 def nome_da_empresa(vaga: Vaga) -> str:
@@ -79,11 +94,11 @@ def titulo_que_distingue_a_vaga(vaga: Vaga) -> bool:
 def mesma_vaga(primeira: Vaga, segunda: Vaga) -> bool:
     if descricoes_semelhantes(primeira, segunda):
         return True
-    return (
-        mesma_empresa_identificada(primeira, segunda)
-        and descricao_que_nao_se_compara(primeira, segunda)
-        and titulo_que_distingue_a_vaga(primeira)
-    )
+    if not mesma_empresa_identificada(primeira, segunda):
+        return False
+    if descricao_que_nao_se_compara(primeira, segunda):
+        return titulo_que_distingue_a_vaga(primeira)
+    return descricoes_inteiras_semelhantes(primeira, segunda)
 
 
 def mesma_empresa_ou_sem_nome(primeira: Vaga, segunda: Vaga) -> bool:
