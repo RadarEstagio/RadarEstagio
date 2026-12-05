@@ -66,6 +66,15 @@ def test_arte_3d_e_design_nao_contam_como_desenvolvimento_web():
     assert '"modelagem 3D, texturas e shaders" é arte digital' in INSTRUCAO_DE_EXTRACAO
 
 
+def test_projeto_de_engenharia_nao_conta_como_gestao_de_projetos():
+    assert (
+        'Projeto de engenharia ou de arquitetura não conta como "gestao_de_projetos"'
+        in INSTRUCAO_DE_EXTRACAO
+    )
+    assert '"elaboração de desenhos técnicos no AutoCAD"' in INSTRUCAO_DE_EXTRACAO
+    assert "arquitetura, desenho técnico, projeto de obra" in INSTRUCAO_DE_EXTRACAO
+
+
 def test_modalidade_nunca_e_deduzida_pela_cidade():
     assert "Nunca deduza modalidade pela cidade" in INSTRUCAO_DE_EXTRACAO
 

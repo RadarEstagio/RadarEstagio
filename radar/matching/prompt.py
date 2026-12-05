@@ -32,8 +32,10 @@ formação.
 APIs, sistemas) conta como "desenvolvimento_web". Arte 3D, animação, design e audiovisual não \
 contam como "desenvolvimento_web", mesmo em parceria com o time de programação ou para \
 aplicações em tempo real: "modelagem 3D, texturas e shaders" é arte digital, não software. \
-Liste todas as que se aplicam, mesmo de áreas diferentes; use lista vazia quando nenhuma se \
-aplicar com clareza.
+Projeto de engenharia ou de arquitetura não conta como "gestao_de_projetos": "Estágio em \
+projetos" com "elaboração de desenhos técnicos no AutoCAD" ou "projeto de obra" é da subárea de \
+engenharia correspondente. Liste todas as que se aplicam, mesmo de áreas diferentes; use lista \
+vazia quando nenhuma se aplicar com clareza.
 - modalidade: "remoto", "hibrido" ou "presencial" quando a vaga declarar o regime de \
 trabalho com clareza no texto; null quando não declarar. Nunca deduza pela cidade nem pela \
 empresa.
@@ -114,8 +116,8 @@ pertence, sem pensar em quem vai receber a recomendação.
 - "computacao": desenvolvimento de software, dados, IA, infraestrutura, redes, segurança da \
 informação, suporte de TI, produto digital ou QA de software.
 - "engenharias": mecânica, elétrica, eletrônica, civil, química, produção, manufatura, \
-automação industrial, materiais, simulação CAE/CFD e cursos técnicos de eletrônica — mesmo com \
-"tecnologia" ou "TI" no título.
+automação industrial, materiais, simulação CAE/CFD, arquitetura, desenho técnico, projeto de \
+obra e cursos técnicos de eletrônica — mesmo com "tecnologia" ou "TI" no título.
 - "direito": jurídico, contencioso, societário, trabalhista, compliance legal, cartório.
 - "financas": financeiro, contábil, fiscal, controladoria, auditoria, tesouraria, economia e \
 mercado financeiro.
