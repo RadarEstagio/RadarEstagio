@@ -8,7 +8,8 @@ agrupadas pela etapa do pipeline desde 16/10/2026; as rodadas de auditoria do fi
 das revisões de 08 a 10/09, e a regra que cada uma deixou já vale nas seções da etapa.
 
 - **Coleta e deduplicação**
-  - [Cobertura das fontes](#cobertura-das-fontes-30082026)
+  - [Cobertura das fontes](#cobertura-das-fontes-30082026), com a
+    [mesma vaga com prefixo na descrição](#mesma-vaga-com-prefixo-na-descrição-05122026)
   - [Limites da Adzuna](#limites-da-adzuna-12092026)
   - [Coleta resiliente](#coleta-resiliente-13092026)
   - [Enriquecimento: a descrição completa da Adzuna](#enriquecimento-a-descrição-completa-da-adzuna)
@@ -112,6 +113,46 @@ título continua juntando vagas distintas (numa janela de 14/09, a Fundação Mu
 Administração" de uma empresa de vistorias e de uma de engenharia), e tratá-la como empresa sem nome
 separaria a vaga que a empresa republica com texto reescrito; outro rótulo de empresa escondida
 ("Sigilosa") segue valendo como nome; e "T.I" e "TI" continuam chaves diferentes, como antes.
+
+### Mesma vaga com prefixo na descrição (05/12/2026)
+
+No diário de 04/12 um perfil recebeu na mesma mensagem duas cópias de "Estagio Universitario em
+CAT Digital - DACS", da Caterpillar em São Paulo (Adzuna 5987458557 e 5988267946). A chave de
+duplicata as separava pela empresa ("Caterpillar, Inc." e "Caterpillar"), e `mesma_vaga` também:
+uma das descrições começa com "Sao Paulo, São Paulo Full time R0000407629 **Career Area:**", e esse
+prefixo desloca a janela das 40 primeiras palavras, que deu 0,74 de semelhança, abaixo de 0,8. O
+texto inteiro dá 0,88.
+
+Com a mesma empresa identificada (comparada sem a natureza jurídica), o mesmo anúncio (título e
+cidade, pelos quais as chamadas já agrupam) e as duas descrições comparáveis (nenhuma é trecho da
+Jooble nem tem menos de 20 palavras), `mesma_vaga` passa a comparar também o vocabulário da
+descrição inteira, com o mesmo 0,8 (`descricoes_inteiras_semelhantes`). A janela das 40 primeiras
+palavras continua valendo para qualquer empresa, porque é ela que junta o trecho ao anúncio
+completo, que no texto inteiro fica longe (Neogrid na Jooble e na Adzuna: 0,11). Vale onde
+`mesma_vaga` vale: deduplicação do dia, envios dos últimos 30 dias e "Já vi essa" e "Vaga
+encerrada" de quem marcou. Não mudam a empresa diferente, inclusive agência que repete o texto do
+cliente, nem `republicacao_da_mesma_empresa`, que tira a vaga encerrada dos outros.
+
+Medido nas vagas guardadas, com o banco só para leitura. Nas 1.948 coletadas nos últimos 30 dias,
+`remover_duplicatas` passa de 1.429 para 1.428 vagas no conjunto, e por dia de coleta só o 04/12
+muda (de 21 para 20, a cópia da Caterpillar). Entre essas e as enviadas desde 15/10 (2.442), 4
+pares novos: Caterpillar (0,88), Aruana Seguradora "Estágio Ti (Front End)" (0,95), Gaia Core RH
+"Estagiária(o) de Administração / Gestão Comercial" (0,97) e Grupo Solutta "Estágio em
+Desenvolvimento C#" (0,99). Nas 6.863 guardadas desde o início, 19 pares em 6 anúncios, os quatro e
+mais Grupo Kriativa "Estágio em Ti" (0,86) e Russel Serviços "Estágio em Suporte de Ti" (0,88).
+Todos foram lidos e são a mesma vaga republicada, com o prefixo, uma linha a mais, outra ordem ou o
+número de vagas trocado; nenhuma junção errada. Envios evitados: 1 desde 17/11 (o de 04/12) e 7
+desde o início, todos republicação para o mesmo perfil dentro de 30 dias.
+
+Margem: entre os pares de mesma empresa e anúncio que seguem separados, o mais parecido dá 0,77
+(Margus Consultoria, com bolsa e texto reescritos), seguido de Fattu (0,76), SH Formas (0,75) e
+Dannemann (0,74), todos a mesma vaga reescrita; os da Fundação Mudes, agência com vagas de clientes
+diferentes sob o mesmo título, ficam em 0,45 ou menos. Limites: a republicação com texto
+reescrito continua chegando de novo; vaga diferente da mesma empresa e título com texto quase todo
+institucional seria unida (não apareceu nos dados); e, como antes, a janela das 40 primeiras
+palavras une as vagas da mesma empresa e título que começam por mais de 40 palavras de texto
+institucional, e no mesmo dia a chave de duplicata une as de nome de empresa idêntico sem olhar a
+descrição.
 
 ## Limites da Adzuna (12/09/2026)
 
