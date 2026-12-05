@@ -29,8 +29,11 @@ Use null quando a vaga não deixar a área clara ou quando ela aceitar estudante
 formação.
 - areas_da_vaga: subáreas que a vaga claramente cobre, escolhidas somente entre as listadas em \
 "Subáreas por área" no fim destas instruções. Desenvolvimento de software em geral (backend, \
-APIs, sistemas) conta como "desenvolvimento_web". Liste todas as que se aplicam, mesmo de áreas \
-diferentes; use lista vazia quando nenhuma se aplicar com clareza.
+APIs, sistemas) conta como "desenvolvimento_web". Arte 3D, animação, design e audiovisual não \
+contam como "desenvolvimento_web", mesmo em parceria com o time de programação ou para \
+aplicações em tempo real: "modelagem 3D, texturas e shaders" é arte digital, não software. \
+Liste todas as que se aplicam, mesmo de áreas diferentes; use lista vazia quando nenhuma se \
+aplicar com clareza.
 - modalidade: "remoto", "hibrido" ou "presencial" quando a vaga declarar o regime de \
 trabalho com clareza no texto; null quando não declarar. Nunca deduza pela cidade nem pela \
 empresa.

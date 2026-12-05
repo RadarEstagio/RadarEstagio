@@ -57,6 +57,15 @@ def test_prompt_nao_carrega_perfil_para_poder_ser_reaproveitado():
     assert "Habilidades:" not in montado
 
 
+def test_arte_3d_e_design_nao_contam_como_desenvolvimento_web():
+    assert (
+        'Arte 3D, animação, design e audiovisual não contam como "desenvolvimento_web"'
+        in INSTRUCAO_DE_EXTRACAO
+    )
+    assert "mesmo em parceria com o time de programação" in INSTRUCAO_DE_EXTRACAO
+    assert '"modelagem 3D, texturas e shaders" é arte digital' in INSTRUCAO_DE_EXTRACAO
+
+
 def test_modalidade_nunca_e_deduzida_pela_cidade():
     assert "Nunca deduza modalidade pela cidade" in INSTRUCAO_DE_EXTRACAO
 
