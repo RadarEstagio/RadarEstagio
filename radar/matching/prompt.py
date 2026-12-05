@@ -57,8 +57,11 @@ Use lista vazia quando a vaga não listar curso algum.
 - aceita_qualquer_curso: true somente quando a vaga diz explicitamente que aceita qualquer \
 graduação ou qualquer curso. Caso contrário, false.
 - periodo_minimo: o período ou semestre mínimo exigido, como número inteiro. Null quando a vaga \
-não exigir período mínimo. "A partir do 3º semestre" é 3. Previsão de formatura não é período \
-mínimo: deixe null e use formatura_a_partir_de e formatura_ate.
+não exigir período mínimo. "A partir do 3º semestre" é 3 e "cursando do 4º ao 7º período" é 4. \
+Período marcado como preferência não é exigência e fica null, mesmo dentro de "Requisitos": \
+"preferencialmente a partir do 4º semestre", "de preferência entre o 3º e o 6º período" e \
+"desejável a partir do 6º período" são null. Previsão de formatura não é período mínimo: deixe \
+null e use formatura_a_partir_de e formatura_ate.
 - formatura_a_partir_de: a data de conclusão do curso mais cedo que a vaga aceita, no formato \
 "AAAA-MM", só quando o anúncio a declarar com o ano. "Formação a partir de dezembro/2028" é \
 "2028-12"; "formatura entre dez/2027 e dez/2028" é "2027-12"; "formatura em 2027" é "2027-01". \
