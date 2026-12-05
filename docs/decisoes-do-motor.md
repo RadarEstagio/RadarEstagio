@@ -1747,12 +1747,12 @@ Três frases no prompt de extração, juntas para trocar a `VERSAO_DA_EXTRACAO` 
 - **Projeto de engenharia ou de arquitetura não é `gestao_de_projetos`.** O "Estágio em projetos"
   da Brasil GTW (vaga 21074, trecho da Jooble: AutoCAD, elaboração e revisão de desenhos técnicos)
   saiu como `administracao` com `gestao_de_projetos` e foi para o perfil de Administração no 1º
-  período, com 75. A área de engenharias passou a citar arquitetura, desenho técnico e projeto de
+  período, com 60 no envio de 04/12. A área de engenharias passou a citar arquitetura, desenho técnico e projeto de
   obra.
 - **Período marcado como preferência fica nulo**, a pendência aberta em 14/09 no período mínimo
   da [pontuação](#pontuação-por-que-os-pesos-são-estes) ("preferencialmente a partir do 5º
-  período" virava 5 e, com o teto de 35, escondia a vaga de quem está antes). A faixa exigida ganhou exemplo ("cursando do 4º
-  ao 7º período" é 4), que já era o comportamento observado. A primeira redação, sem "mesmo dentro
+  período" virava 5 e, com o teto de 35, escondia a vaga de quem está antes). A faixa exigida
+  ganhou exemplo ("cursando do 4º ao 7º período" é 4), que já era o comportamento observado. A primeira redação, sem "mesmo dentro
   de Requisitos" e sem exemplo com semestre, errou 4 de 24 numa das três rodadas, todas num mesmo
   lote; a redação final é a medida abaixo.
 
@@ -1779,7 +1779,7 @@ Humanos 1º ao 3º período e Administração do 1º ao 4º") deu 1 com o novo, 
 
 Nos 5 perfis ativos: a Tech Art, que tinha 61 para o perfil de computação com interesse em
 desenvolvimento web, fica com 35 em duas rodadas e 55 na terceira, em que o Gemini deixou as
-subáreas vazias; a da Brasil GTW, que tinha 75 para o de Administração, fica com 35 em duas e 61
+subáreas vazias; a da Brasil GTW, enviada com 60 ao de Administração, fica com 35 em duas e 61
 na terceira, também sem subárea. Vaga sem subárea reconhecida segue o caminho de meio fator e teto
 de 65, e a área da vaga diferente da do curso não tem teto, então a frase reduz o erro sem
 eliminá-lo. Nos 24 anúncios de preferência, 3 cruzam 55 para o perfil de Direito no 4º período
