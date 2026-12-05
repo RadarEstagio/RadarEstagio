@@ -239,7 +239,8 @@ Qualidade das recomendações:
   envios de 17 a 30/11 ([decisões do motor](decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
   Falta repetir a mesma avaliação sobre duas semanas de envios depois do merge (sinal: 60% ou
   mais de aceitáveis ou melhores, contra 33% antes; a simulação de 01/12 deu 69%) e conferir no resumo das 07:23 a reextração
-  pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2` (e para `5e1a5d31` depois dos ajustes de 02/12).
+  pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2` (e para `5e1a5d31` depois dos ajustes de 02/12 e
+  `85f0805c` depois do prompt de 05/12).
 - **Reserva do dia vazio (01/12).** Resolveu o perfil de Administração de interesse estreito (de 0
   para vaga em 11 dos 13 dias na simulação), com 3 lixo em 19. Computação ficou sem reserva; as
   outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir na
@@ -269,8 +270,11 @@ Qualidade das recomendações:
 - **Vaga que não declara habilidades.** Com cobertura neutra, a nota máxima fica perto de 64 a 66
   e, com experiência desejável, de 56 a 59: passa na nota mínima 55 (01/12), mas não teria passado
   na de 60. Medir na avaliação depois do merge se essas vagas são boas.
-- **Frase de preferência lida como período mínimo** esconde a vaga de quem está antes do período;
-  a correção é uma frase no prompt, adiada porque troca `VERSAO_DA_EXTRACAO` e reextrai o cache.
+- **Prompt de 05/12 a conferir.** A frase de preferência deixou de virar período mínimo, e arte 3D
+  e projeto de engenharia saíram de `desenvolvimento_web` e `gestao_de_projetos`. Quando o Gemini
+  deixa as subáreas vazias, a vaga ainda chega a 55 pelo caminho sem subárea (1 de 3 rodadas nos
+  dois casos), e título que exige o período com corpo que só prefere fica sem mínimo
+  ([decisões do motor](decisoes-do-motor.md#áreas-e-período-de-preferência-no-prompt-05122026)).
 - **Frontend num arquivo só.** `web/assets/app.js` tem 2.367 linhas com estado compartilhado; a
   recomendação de 10/09 foi separar responsabilidades sem trocar de framework.
 

@@ -33,8 +33,9 @@ das revisões de 08 a 10/09, e a regra que cada uma deixou já vale nas seções
   - [Pontuação: por que os pesos são estes](#pontuação-por-que-os-pesos-são-estes)
   - [Viés conhecido do ranking](#viés-conhecido-do-ranking-03092026)
   - [Limpeza pela avaliação dos envios](#limpeza-pela-avaliação-dos-envios-30112026), com os
-    [ajustes antes do merge](#ajustes-antes-do-merge-01122026) e os
-    [ajustes pelo diário de 02/12](#ajustes-pelo-diário-de-0212-02122026)
+    [ajustes antes do merge](#ajustes-antes-do-merge-01122026), os
+    [ajustes pelo diário de 02/12](#ajustes-pelo-diário-de-0212-02122026) e as
+    [áreas e período de preferência no prompt](#áreas-e-período-de-preferência-no-prompt-05122026)
 - **Entrega e feedback**
   - [Entrega no Telegram](#entrega-no-telegram-10092026)
   - [Bot bloqueado e pausa por recusa](#bot-bloqueado-e-pausa-por-recusa-15112026)
@@ -1479,8 +1480,9 @@ Pesos em `matching/avaliacoes.py`. O que motivou cada trava:
   frase de preferência lida como mínimo, e o modelo é inconsistente nela: de 4 achadas, só "é
   desejável que esteja cursando entre o 4 ao 7 semestre" (adzuna:5872138783) virou 4; a mesma
   frase na 5872067515, "preferencialmente o 6º ou 7º período" (5880906488) e "desejável entre 4º
-  e 7º período" (5881849408) vieram nulas. Com o teto, esse erro esconde a vaga; a correção é uma
-  frase no prompt, adiada porque muda `VERSAO_DA_EXTRACAO` e reextrai o cache. Nos 9 anúncios com
+  e 7º período" (5881849408) vieram nulas. Com o teto, esse erro esconde a vaga; a correção, uma
+  frase no prompt, entrou em
+  [05/12](#áreas-e-período-de-preferência-no-prompt-05122026). Nos 9 anúncios com
   faixa por curso a extração guardou o menor mínimo (5880225477: ADS a partir do 3º e CC a partir
   do 7º → 3), mas é comportamento observado: o prompt não manda. Nos 4 perfis ativos, 54 de 663
   pares caem abaixo de 40 e 8 dos 188 envios de 7 dias não teriam saído. Risco aberto:
@@ -1731,6 +1733,58 @@ Replay do diário de 02/12 com estas regras e a extração de Queimados refeita 
 Queimados sai (35, com o aviso), o perfil de Administração recebe a Foresea e a Azzas além da de BH,
 e a da WPP Media vai sem modalidade, com nota 59 em vez de 56. O perfil de computação do Rio
 continua sem vaga: as 4 candidatas eram suporte, audiovisual e BI híbrido em São Paulo.
+
+### Áreas e período de preferência no prompt (05/12/2026)
+
+Três frases no prompt de extração, juntas para trocar a `VERSAO_DA_EXTRACAO` uma vez só (de
+`5e1a5d31` para `85f0805c`, que reextrai as candidatas no diário seguinte):
+
+- **Arte 3D, animação, design e audiovisual não são `desenvolvimento_web`.** O estágio de Tech Art
+  da OceanPact (vaga 21164: modelagem 3D, texturas, shaders, "em parceria com o time de
+  programação", "aplicações em tempo real") saiu com `["desenvolvimento_web", "design_grafico"]` e
+  passou no filtro de área do perfil de computação que marcou desenvolvimento web, com 61. A frase
+  "desenvolvimento de software em geral conta como desenvolvimento_web" puxava a vaga.
+- **Projeto de engenharia ou de arquitetura não é `gestao_de_projetos`.** O "Estágio em projetos"
+  da Brasil GTW (vaga 21074, trecho da Jooble: AutoCAD, elaboração e revisão de desenhos técnicos)
+  saiu como `administracao` com `gestao_de_projetos` e foi para o perfil de Administração no 1º
+  período, com 60 no envio de 04/12. A área de engenharias passou a citar arquitetura, desenho técnico e projeto de
+  obra.
+- **Período marcado como preferência fica nulo**, a pendência aberta em 14/09 no período mínimo
+  da [pontuação](#pontuação-por-que-os-pesos-são-estes) ("preferencialmente a partir do 5º
+  período" virava 5 e, com o teto de 35, escondia a vaga de quem está antes). A faixa exigida
+  ganhou exemplo ("cursando do 4º ao 7º período" é 4), que já era o comportamento observado. A primeira redação, sem "mesmo dentro
+  de Requisitos" e sem exemplo com semestre, errou 4 de 24 numa das três rodadas, todas num mesmo
+  lote; a redação final é a medida abaixo.
+
+Medição no Gemini, com o prompt novo em lotes de 10 como no diário, sobre 41 anúncios do banco: os
+dois casos de área, 24 com frase de preferência de período ("preferencialmente a partir do 4º
+semestre", "desejável entre 4º e 7º período", "de preferência nos primeiros semestres"), 14 com
+exigência clara ("a partir do 6 período", "cursando entre o 4° e 7º período", "do 4º período em
+diante") e 1 ambíguo. Nas três rodadas: área 2 de 2, preferência 24 de 24 e exigência 14 de 14. O
+prompt da `main` na mesma lista: área 1 de 2 (a Tech Art de novo com `desenvolvimento_web`),
+preferência 13 de 24 e exigência 14 de 14. O ambíguo é a 6898, com "A PARTIR DO 7º PERÍODO" no
+título e "preferencialmente a partir do 7º período" no corpo: a `main` deu 7, o prompt novo dá
+nulo nas três rodadas, e a vaga passa a ir para quem está antes do 7º.
+
+Regressão em 100 candidatas recentes já extraídas com `5e1a5d31` (vagas 20702 a 21182), refeitas
+com o prompt da `main` e com o novo. Diferenças da extração gravada contra a refeita pela `main`,
+que é o ruído do próprio Gemini: `area_da_vaga` 16, `areas_da_vaga` 28, `periodo_minimo` 1; contra
+a refeita pelo novo: 13, 30 e 0. Nas diferenças que tocam `desenvolvimento_web`,
+`gestao_de_projetos` ou `periodo_minimo`, sete vagas, nenhuma vem do prompt: refeitas mais duas
+vezes com cada prompt, as que ganharam ou perderam uma dessas subáreas (planejamento da Azzas,
+inovação da Cyrela, sistemas e projetos da Contour Slim, analytics, cloud e DevOps, uma de
+tecnologia) aparecem numa rodada e somem noutra do mesmo prompt, e a única de período ("Recursos
+Humanos 1º ao 3º período e Administração do 1º ao 4º") deu 1 com o novo, como a gravada e como a
+`main` nas duas rodadas a mais.
+
+Nos 5 perfis ativos: a Tech Art, que tinha 61 para o perfil de computação com interesse em
+desenvolvimento web, fica com 35 em duas rodadas e 55 na terceira, em que o Gemini deixou as
+subáreas vazias; a da Brasil GTW, enviada com 60 ao de Administração, fica com 35 em duas e 61
+na terceira, também sem subárea. Vaga sem subárea reconhecida segue o caminho de meio fator e teto
+de 65, e a área da vaga diferente da do curso não tem teto, então a frase reduz o erro sem
+eliminá-lo. Nos 24 anúncios de preferência, 3 cruzam 55 para o perfil de Direito no 4º período
+(compliance de "preferencialmente entre o 5º e o 8º", Direito de "preferencialmente a partir do
+7º" e empresarial de "preferencialmente o 6º ou 7º"), que antes ficavam em 35.
 
 ## Entrega no Telegram (10/09/2026)
 
