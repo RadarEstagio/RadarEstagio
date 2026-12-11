@@ -322,7 +322,9 @@ exclusiva para PCD sai para quem respondeu que não é PCD; vaga afirmativa para
 Vaga sem empresa identificada ("Empresa não informada", "Confidencial") sai para todos desde
 30/11/2026.
 Vaga de título genérico fica para quem tem o curso citado com contexto de formação na descrição,
-inclusive depois de rótulo como "Cursos aceitos:" ou "Formação acadêmica:".
+inclusive depois de rótulo como "Cursos aceitos:" ou "Formação acadêmica:". Desde 10/12/2026
+o resumo de operação conta os descartes por motivo, por par de vaga e perfil, sem contar a vaga
+exclusiva para PCD.
 
 **Código de referência:** `radar/filtering/prefiltro.py`.
 
@@ -334,7 +336,8 @@ anúncios brasileiros vencidos, sai antes da extração e não chega a ninguém 
 17/11 a página é lida para toda vaga da Adzuna candidata, inclusive a de descrição curta e a
 `/land/ad/` (lida em `/details/`), e a vaga da Adzuna sem origem identificada também sai. O resumo
 de operação diz quantas saíram por cada motivo, avisa quando mais da metade das páginas lidas veio
-sem origem e mostra quantas páginas da Adzuna não puderam ser lidas.
+sem origem e mostra quantas páginas da Adzuna não puderam ser lidas; o log diz o código HTTP de
+cada uma desde 10/12.
 
 **Condições e limites:** Se a maioria das candidatas da Adzuna sair sem origem, a coleta conta
 como incompleta e segura a mensagem de quem ficou sem vaga; quem perdeu uma candidata por página

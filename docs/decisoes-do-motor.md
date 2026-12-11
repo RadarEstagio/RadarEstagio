@@ -43,6 +43,7 @@ das revisões de 08 a 10/09, e a regra que cada uma deixou já vale nas seções
   - [Pergunta do dia seguinte](#pergunta-do-dia-seguinte-05102026)
   - [Erro inesperado não derruba os outros usuários](#erro-inesperado-não-derruba-os-outros-usuários-18092026)
 - **Medição**
+  - [Medição da busca: descartes do pré-filtro e código da página](#medição-da-busca-descartes-do-pré-filtro-e-código-da-página-10122026)
   - [Juiz de recomendações: LLM as a judge](#juiz-de-recomendações-llm-as-a-judge-09092026)
 - **Rodadas de auditoria (registro de 08 a 10/09)**
   - [Auditoria adversarial de 08/09/2026 (noite): o que mais mudou](#auditoria-adversarial-de-08092026-noite-o-que-mais-mudou)
@@ -2031,6 +2032,32 @@ resumo) fica fora do `try` e não vira aviso. Se `liberar_atendimento` falhar de
 sair, o retorno se perde e a pessoa é contada como sem entrega, embora tenha recebido. E o aviso é
 enviado pelo próprio notificador: se ele também quebrar, o run morre com o traceback dos dois
 erros encadeados, sem mensagem no Telegram. O código de saída do processo não mudou.
+
+## Medição da busca: descartes do pré-filtro e código da página (10/12/2026)
+
+Nos diários de 24 a 30/11, entre 1.324 e 1.627 vagas únicas por dia viraram de 56 a 88 candidatas
+para os 5 perfis ativos, cerca de 4%, e três perfis tiveram 1, 2 e 6 candidatas em 30/11. O
+`motivo_do_descarte` já existia, mas só o comando `descartes` o contava, rodando à parte e gastando
+cota. No mesmo período, um perfil teve a mensagem segurada pela coleta incompleta em 4 dos 10 dias
+(23, 26, 28 e 30/11), e o log da página não lida dizia só `HTTPStatusError`, sem distinguir anúncio
+retirado (404, 410) de limite de requisições (429).
+
+**Decisão.** O resumo de operação mostra "Pré-filtro (vaga × perfil): D de P descartados" e uma
+linha por motivo, do maior para o menor, contados sobre as vagas únicas da execução depois do corte
+por origem (`descartes_do_prefiltro` no `ResumoDaExecucao`). A contagem reusa a do comando
+`descartes`, que zera a resposta sobre deficiência antes de filtrar: a vaga exclusiva para PCD
+nunca aparece como descartada, para o número não revelar quem respondeu que não é. O log da página
+da Adzuna não lida passou a dizer o código HTTP ("HTTP 404") em vez do nome da exceção. Nenhuma
+regra do pré-filtro mudou: a contagem é a medição para decidir qual afrouxar.
+
+**Limites conhecidos.**
+
+- A unidade é o par vaga e perfil, e vale o primeiro motivo na ordem de `MOTIVOS_DE_DESCARTE`: uma
+  vaga que não é estágio conta uma vez por perfil, e o motivo seguinte que também a cortaria não
+  aparece.
+- A vaga já enviada ao perfil e a área recusada pelo feedback ficam fora da conta; o par aprovado
+  ainda pode sair depois por elas.
+- O código HTTP fica só no log, não no resumo nem no banco.
 
 ## Juiz de recomendações: LLM as a judge (09/09/2026)
 

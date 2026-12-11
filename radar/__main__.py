@@ -447,6 +447,8 @@ def executar_fluxo(
             paginas_de_anuncio_lidas=resumo.paginas_de_anuncio_lidas,
             paginas_de_anuncio_sem_origem=resumo.paginas_de_anuncio_sem_origem,
             paginas_de_anuncio_nao_lidas=enriquecedor.paginas_nao_lidas,
+            pares_do_prefiltro=resumo.pares_do_prefiltro,
+            descartes_do_prefiltro=resumo.descartes_do_prefiltro,
             jooble_hoje=uso_na_jooble,
             jooble_limite=LIMITE_DIARIO_DA_JOOBLE,
             jooble_esgotada=cota_da_jooble.esgotada,

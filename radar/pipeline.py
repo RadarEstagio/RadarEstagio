@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from radar.avaliacao.descartes import contar_por_motivo, descartes_do_prefiltro
 from radar.domain.datas import data_local
 from radar.domain.identificadores import trecho_do_id
 from radar.domain.models import (
@@ -162,6 +163,8 @@ class ResumoDaExecucao(BaseModel):
     coleta_incompleta_pela_origem: bool = False
     paginas_de_anuncio_lidas: int = 0
     paginas_de_anuncio_sem_origem: int = 0
+    pares_do_prefiltro: int = 0
+    descartes_do_prefiltro: dict[str, int] = {}
     perguntas_do_dia_seguinte: int = 0
     perguntas_do_dia_seguinte_com_falha: int = 0
     enviadas_por_usuario: dict[UUID, list[Recomendacao]]
@@ -313,6 +316,8 @@ def executar(
         coleta_incompleta_pela_origem=incompleta_pela_origem,
         paginas_de_anuncio_lidas=len(origens_lidas),
         paginas_de_anuncio_sem_origem=sum(not origem.identificada() for origem in origens_lidas),
+        pares_do_prefiltro=len(unicas) * len(usuarios),
+        descartes_do_prefiltro=contar_por_motivo(descartes_do_prefiltro(unicas, usuarios)),
         perguntas_do_dia_seguinte=len(perguntas.enviadas),
         perguntas_do_dia_seguinte_com_falha=len(perguntas.com_falha),
         enviadas_por_usuario=enviadas_por_usuario,

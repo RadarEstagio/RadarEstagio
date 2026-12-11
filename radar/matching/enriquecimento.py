@@ -87,7 +87,7 @@ def ler_pagina_do_anuncio(vaga: Vaga, cliente_http: httpx.Client) -> Vaga | None
         logger.warning(
             "Não foi possível completar a descrição da vaga %s da Adzuna: %s",
             vaga.id_externo,
-            type(erro).__name__,
+            descrever_a_falha(erro),
         )
         return None
     com_origem = vaga.model_copy(update={"origem": extrair_origem_da_pagina(resposta.text)})
@@ -96,6 +96,12 @@ def ler_pagina_do_anuncio(vaga: Vaga, cliente_http: httpx.Client) -> Vaga | None
         logger.warning("Página da vaga %s da Adzuna não contém a descrição", vaga.id_externo)
         return com_origem
     return com_origem.model_copy(update={"descricao": descricao, "descricao_completa": True})
+
+
+def descrever_a_falha(erro: Exception) -> str:
+    if isinstance(erro, httpx.HTTPStatusError):
+        return f"HTTP {erro.response.status_code}"
+    return type(erro).__name__
 
 
 def extrair_origem_da_pagina(pagina: str) -> OrigemDoAnuncio:
