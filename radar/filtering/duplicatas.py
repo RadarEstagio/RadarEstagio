@@ -3,17 +3,23 @@ from collections.abc import Callable
 
 from radar.domain.models import Vaga
 from radar.domain.regioes import Municipio, identificar_municipio
-from radar.filtering.prefiltro import normalizar
+from radar.filtering.prefiltro import EMPRESAS_NAO_IDENTIFICADAS, normalizar
 
 PADRAO_PALAVRA = re.compile(r"[a-z0-9]+(?:#|\+\+)?")
 PADRAO_SUFIXO_DE_AGREGADOR = re.compile(r"\s*-\s*(?:vaga(?: aberta)?|recrutamento aberto)\s*$")
+SIGLAS_DOS_ESTADOS = (
+    "ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to"
+)
+PADRAO_SUFIXO_DE_ESTADO = re.compile(rf"(?:\s*[-–|/]\s*(?:{SIGLAS_DOS_ESTADOS}))+\s*$")
+PALAVRAS_QUE_NAO_DISTINGUEM_O_TITULO = frozenset(
+    {"estagio", "estagiario", "estagiaria", "estagiarios", "em", "de", "da", "do", "e", "vaga"}
+)
+MINIMO_DE_PALAVRAS_QUE_DISTINGUEM_O_TITULO = 2
+PADRAO_NATUREZA_JURIDICA = re.compile(r"(?:\s+(?:ltda|llc|inc|eireli|me|epp|sa|s a|corp))+$")
 SEMELHANCA_MINIMA_ENTRE_DESCRICOES = 0.8
 MINIMO_DE_PALAVRAS_PARA_COMPARAR = 20
 PALAVRAS_COMPARADAS_DA_DESCRICAO = 40
 FONTES_QUE_SO_ENTREGAM_TRECHO = frozenset({"jooble"})
-EMPRESAS_NAO_IDENTIFICADAS = frozenset(
-    {"", "empresa nao informada", "confidencial", "empresa confidencial"}
-)
 
 
 def chave_de_duplicata(vaga: Vaga) -> tuple[str, str, Municipio, str]:
@@ -24,6 +30,7 @@ def chave_de_duplicata(vaga: Vaga) -> tuple[str, str, Municipio, str]:
 
 def chave_de_anuncio(vaga: Vaga) -> tuple[str, Municipio]:
     titulo = PADRAO_SUFIXO_DE_AGREGADOR.sub("", normalizar(vaga.titulo))
+    titulo = PADRAO_SUFIXO_DE_AGREGADOR.sub("", PADRAO_SUFIXO_DE_ESTADO.sub("", titulo))
     return (limpar(titulo), identificar_municipio(vaga.localizacao))
 
 
@@ -35,14 +42,63 @@ def palavras_iniciais(texto: str) -> set[str]:
     return set(limpar(texto).split()[:PALAVRAS_COMPARADAS_DA_DESCRICAO])
 
 
-def descricoes_semelhantes(primeira: Vaga, segunda: Vaga) -> bool:
-    palavras_primeira = palavras_iniciais(primeira.descricao)
-    palavras_segunda = palavras_iniciais(segunda.descricao)
+def palavras_do_texto_inteiro(texto: str) -> set[str]:
+    return set(limpar(texto).split())
+
+
+def palavras_semelhantes(palavras_primeira: set[str], palavras_segunda: set[str]) -> bool:
     if min(len(palavras_primeira), len(palavras_segunda)) < MINIMO_DE_PALAVRAS_PARA_COMPARAR:
         return False
     em_comum = len(palavras_primeira & palavras_segunda)
     total = len(palavras_primeira | palavras_segunda)
     return em_comum / total >= SEMELHANCA_MINIMA_ENTRE_DESCRICOES
+
+
+def descricoes_semelhantes(primeira: Vaga, segunda: Vaga) -> bool:
+    return palavras_semelhantes(
+        palavras_iniciais(primeira.descricao), palavras_iniciais(segunda.descricao)
+    )
+
+
+def descricoes_inteiras_semelhantes(primeira: Vaga, segunda: Vaga) -> bool:
+    return palavras_semelhantes(
+        palavras_do_texto_inteiro(primeira.descricao),
+        palavras_do_texto_inteiro(segunda.descricao),
+    )
+
+
+def nome_da_empresa(vaga: Vaga) -> str:
+    return PADRAO_NATUREZA_JURIDICA.sub("", limpar(vaga.empresa))
+
+
+def mesma_empresa_identificada(primeira: Vaga, segunda: Vaga) -> bool:
+    nome = nome_da_empresa(primeira)
+    return nome not in EMPRESAS_NAO_IDENTIFICADAS and nome == nome_da_empresa(segunda)
+
+
+def descricao_que_nao_se_compara(primeira: Vaga, segunda: Vaga) -> bool:
+    if FONTES_QUE_SO_ENTREGAM_TRECHO & {primeira.fonte, segunda.fonte}:
+        return True
+    palavras = min(
+        len(palavras_iniciais(primeira.descricao)), len(palavras_iniciais(segunda.descricao))
+    )
+    return palavras < MINIMO_DE_PALAVRAS_PARA_COMPARAR
+
+
+def titulo_que_distingue_a_vaga(vaga: Vaga) -> bool:
+    titulo, _ = chave_de_anuncio(vaga)
+    palavras = set(titulo.split()) - PALAVRAS_QUE_NAO_DISTINGUEM_O_TITULO
+    return len(palavras) >= MINIMO_DE_PALAVRAS_QUE_DISTINGUEM_O_TITULO
+
+
+def mesma_vaga(primeira: Vaga, segunda: Vaga) -> bool:
+    if descricoes_semelhantes(primeira, segunda):
+        return True
+    if not mesma_empresa_identificada(primeira, segunda):
+        return False
+    if descricao_que_nao_se_compara(primeira, segunda):
+        return titulo_que_distingue_a_vaga(primeira)
+    return descricoes_inteiras_semelhantes(primeira, segunda)
 
 
 def mesma_empresa_ou_sem_nome(primeira: Vaga, segunda: Vaga) -> bool:
@@ -57,6 +113,14 @@ def republicacao_da_mesma_empresa(primeira: Vaga, segunda: Vaga) -> bool:
 
 
 def mais_completa(primeira: Vaga, segunda: Vaga) -> Vaga:
+    identificadas = (
+        nome_da_empresa(primeira) not in EMPRESAS_NAO_IDENTIFICADAS,
+        nome_da_empresa(segunda) not in EMPRESAS_NAO_IDENTIFICADAS,
+    )
+    if identificadas == (False, True):
+        return segunda
+    if identificadas == (True, False):
+        return primeira
     informa_modalidade = (primeira.modalidade is not None, segunda.modalidade is not None)
     if informa_modalidade == (False, True):
         return segunda
@@ -87,7 +151,7 @@ def remover_republicacoes(vagas: list[Vaga]) -> list[Vaga]:
     for vaga in vagas:
         posicoes = posicoes_por_anuncio.setdefault(chave_de_anuncio(vaga), [])
         repetida = next(
-            (posicao for posicao in posicoes if descricoes_semelhantes(escolhidas[posicao], vaga)),
+            (posicao for posicao in posicoes if mesma_vaga(escolhidas[posicao], vaga)),
             None,
         )
         if repetida is None:
@@ -101,7 +165,7 @@ def remover_republicacoes(vagas: list[Vaga]) -> list[Vaga]:
 def remover_republicacoes_de(
     vagas: list[Vaga],
     ja_conhecidas: list[Vaga],
-    e_republicacao: Callable[[Vaga, Vaga], bool] = descricoes_semelhantes,
+    e_republicacao: Callable[[Vaga, Vaga], bool] = mesma_vaga,
 ) -> list[Vaga]:
     conhecidas_por_anuncio: dict[tuple[str, Municipio], list[Vaga]] = {}
     for conhecida in ja_conhecidas:

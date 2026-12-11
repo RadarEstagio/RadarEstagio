@@ -29,19 +29,47 @@ Use null quando a vaga não deixar a área clara ou quando ela aceitar estudante
 formação.
 - areas_da_vaga: subáreas que a vaga claramente cobre, escolhidas somente entre as listadas em \
 "Subáreas por área" no fim destas instruções. Desenvolvimento de software em geral (backend, \
-APIs, sistemas) conta como "desenvolvimento_web". Liste todas as que se aplicam, mesmo de áreas \
-diferentes; use lista vazia quando nenhuma se aplicar com clareza.
+APIs, sistemas) conta como "desenvolvimento_web". Arte 3D, animação, design e audiovisual não \
+contam como "desenvolvimento_web", mesmo em parceria com o time de programação ou para \
+aplicações em tempo real: "modelagem 3D, texturas e shaders" é arte digital, não software. \
+Projeto de engenharia ou de arquitetura não conta como "gestao_de_projetos": "Estágio em \
+projetos" com "elaboração de desenhos técnicos no AutoCAD" ou "projeto de obra" é da subárea de \
+engenharia correspondente. Liste todas as que se aplicam, mesmo de áreas diferentes; use lista \
+vazia quando nenhuma se aplicar com clareza.
 - modalidade: "remoto", "hibrido" ou "presencial" quando a vaga declarar o regime de \
 trabalho com clareza no texto; null quando não declarar. Nunca deduza pela cidade nem pela \
 empresa.
+- residencia_exigida: os municípios em que a vaga exige que o estudante more, um por item, no \
+formato "Cidade, UF". Só quando o anúncio exigir a moradia com clareza ("precisa residir em \
+Queimados", "somente para quem mora em Campinas"). Liste todos os municípios nomeados: \
+"residir em Niterói, São Gonçalo ou Maricá" é ["Niterói, RJ", "São Gonçalo, RJ", "Maricá, RJ"]; \
+"residir em Queimados ou municípios adjacentes" é ["Queimados, RJ"]; "residir em Jundiaí ou \
+cidades próximas" é ["Jundiaí, SP"]. Preferência ("de preferência morar perto") não conta, nem \
+o local de trabalho, nem a moradia que o anúncio troca por outra condição ("residir no Rio ou \
+ter fácil acesso"). Bairro não é município. Quando a exigência for um bairro, um estado, uma \
+região ou "proximidades" sem município nomeado, use lista vazia. Quando uma das alternativas for \
+um bairro, uma região metropolitana ou outra região com nome, a lista também fica vazia, mesmo \
+com um município ao lado: "residir em Jacarepaguá ou Niterói", "residir em São Paulo ou Grande \
+SP", "morar em Campinas ou região metropolitana de Campinas" e "capital ou Grande ABC" são [].
 - cursos_aceitos: os cursos de graduação ou nível técnico que a vaga lista como aceitos, um por \
 item, com o nome como aparece no anúncio e sem os sufixos "e áreas afins" ou "ou correlatas". \
 Use lista vazia quando a vaga não listar curso algum.
 - aceita_qualquer_curso: true somente quando a vaga diz explicitamente que aceita qualquer \
 graduação ou qualquer curso. Caso contrário, false.
 - periodo_minimo: o período ou semestre mínimo exigido, como número inteiro. Null quando a vaga \
-não exigir período mínimo. "A partir do 3º semestre" é 3. Previsão de formatura não é período \
-mínimo: deixe null.
+não exigir período mínimo. "A partir do 3º semestre" é 3 e "cursando do 4º ao 7º período" é 4. \
+Período marcado como preferência não é exigência e fica null, mesmo dentro de "Requisitos": \
+"preferencialmente a partir do 4º semestre", "de preferência entre o 3º e o 6º período" e \
+"desejável a partir do 6º período" são null. Previsão de formatura não é período mínimo: deixe \
+null e use formatura_a_partir_de e formatura_ate.
+- formatura_a_partir_de: a data de conclusão do curso mais cedo que a vaga aceita, no formato \
+"AAAA-MM", só quando o anúncio a declarar com o ano. "Formação a partir de dezembro/2028" é \
+"2028-12"; "formatura entre dez/2027 e dez/2028" é "2027-12"; "formatura em 2027" é "2027-01". \
+Null quando a vaga não declarar.
+- formatura_ate: a data de conclusão do curso mais tarde que a vaga aceita, no mesmo formato. \
+"Previsão de formatura até julho/2027" é "2027-07"; "formatura entre dez/2027 e dez/2028" é \
+"2028-12"; "formatura em 2027" é "2027-12". Null quando a vaga não declarar. Prazos relativos, \
+como "formatura nos próximos 24 meses", ficam null nos dois campos.
 - experiencia_minima_anos: anos de experiência profissional exigidos, como número inteiro. Null \
 quando a vaga não exigir experiência prévia. Estágio anterior desejável não conta.
 - experiencia_desejavel: true quando a vaga menciona experiência, estágio anterior ou vivência \
@@ -91,8 +119,8 @@ pertence, sem pensar em quem vai receber a recomendação.
 - "computacao": desenvolvimento de software, dados, IA, infraestrutura, redes, segurança da \
 informação, suporte de TI, produto digital ou QA de software.
 - "engenharias": mecânica, elétrica, eletrônica, civil, química, produção, manufatura, \
-automação industrial, materiais, simulação CAE/CFD e cursos técnicos de eletrônica — mesmo com \
-"tecnologia" ou "TI" no título.
+automação industrial, materiais, simulação CAE/CFD, arquitetura, desenho técnico, projeto de \
+obra e cursos técnicos de eletrônica — mesmo com "tecnologia" ou "TI" no título.
 - "direito": jurídico, contencioso, societário, trabalhista, compliance legal, cartório.
 - "financas": financeiro, contábil, fiscal, controladoria, auditoria, tesouraria, economia e \
 mercado financeiro.

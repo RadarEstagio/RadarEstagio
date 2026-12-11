@@ -902,6 +902,76 @@ def formacao_de_nivel_superior(curso: str) -> bool:
     return bool(normalizar_curso(curso)) or PADRAO_NIVEL_SUPERIOR.search(texto) is not None
 
 
+DURACAO_PADRAO_EM_SEMESTRES = {
+    **dict.fromkeys(
+        (
+            "administracao",
+            "administracao de empresas",
+            "administracao publica",
+            "ciencia da computacao",
+            "sistemas de informacao",
+            "sistema de informacao",
+            "ciencias contabeis",
+            "contabilidade",
+            "economia",
+            "ciencias economicas",
+            "ciencias atuariais",
+            "atuaria",
+            "jornalismo",
+            "publicidade e propaganda",
+            "relacoes publicas",
+            "relacoes internacionais",
+            "pedagogia",
+            "nutricao",
+            "biomedicina",
+        ),
+        8,
+    ),
+    **dict.fromkeys(
+        (
+            "direito",
+            "psicologia",
+            "arquitetura",
+            "arquitetura e urbanismo",
+            "enfermagem",
+            "fisioterapia",
+            "farmacia",
+            "odontologia",
+            "engenharia da computacao",
+            "engenharia de computacao",
+            "engenharia civil",
+            "engenharia mecanica",
+            "engenharia eletrica",
+            "engenharia quimica",
+            "engenharia ambiental",
+            "engenharia de producao",
+            "engenharia de controle e automacao",
+            "engenharia mecatronica",
+            "engenharia eletronica",
+            "engenharia de telecomunicacoes",
+            "engenharia de materiais",
+            "engenharia de petroleo",
+            "engenharia de alimentos",
+            "engenharia ambiental e sanitaria",
+        ),
+        10,
+    ),
+    "medicina": 12,
+}
+SEMESTRES_DOS_CURSOS = {
+    normalizar_curso(nome): semestres for nome, semestres in DURACAO_PADRAO_EM_SEMESTRES.items()
+}
+PADRAO_CURSO_DE_TECNOLOGO = re.compile(
+    r"\b(?:tecnolog[oa]s?|cst)\b|^(?:curso superior de )?tecnologia em\b"
+)
+
+
+def semestres_do_curso(curso: str) -> int | None:
+    if curso_de_nivel_tecnico(curso) or PADRAO_CURSO_DE_TECNOLOGO.search(normalizar(curso)):
+        return None
+    return SEMESTRES_DOS_CURSOS.get(normalizar_curso(curso))
+
+
 def area_do_curso(curso: str) -> str | None:
     normalizado = normalizar_curso(curso)
     candidatas = [

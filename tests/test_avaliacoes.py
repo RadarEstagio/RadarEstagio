@@ -207,14 +207,17 @@ def test_vaga_da_area_de_interesse_ganha_o_peso_cheio():
     assert resultado.avisos_objetivos == []
 
 
-def test_outra_subarea_do_mesmo_campo_perde_metade_do_fator_e_nao_ganha_aviso():
+def test_outra_subarea_do_mesmo_campo_fica_abaixo_da_nota_minima_com_aviso():
     perfil_web = perfil(habilidades=["Python", "Java"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
-    resultado = resultado_da(extracao(areas_da_vaga=["infraestrutura_redes"]), perfil_web)
+    resultado = resultado_da(
+        extracao(habilidades_obrigatorias=["Python", "Java"], areas_da_vaga=["suporte_tecnico"]),
+        perfil_web,
+    )
 
-    assert resultado.nota == 59
-    assert resultado.avisos_objetivos == []
+    assert resultado.nota == 35
+    assert resultado.avisos_objetivos == ["Fora das suas áreas de interesse"]
 
 
 def test_vaga_de_outro_campo_perde_o_fator_inteiro_e_ganha_aviso():
@@ -250,7 +253,7 @@ def test_vaga_sem_area_reconhecida_tambem_respeita_o_teto_de_65():
     assert resultado.avisos_objetivos == []
 
 
-def test_match_total_de_habilidades_fora_do_interesse_fica_limitado_a_65():
+def test_match_total_de_habilidades_fora_do_interesse_fica_abaixo_da_nota_minima():
     perfil_web = perfil(habilidades=["SQL"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
@@ -263,11 +266,11 @@ def test_match_total_de_habilidades_fora_do_interesse_fica_limitado_a_65():
         perfil_web,
     )
 
-    assert resultado.nota == 65
+    assert resultado.nota == 35
     assert "Fora das suas áreas de interesse" in resultado.avisos_objetivos
 
 
-def test_area_recusada_zera_o_interesse_e_limita_a_65_com_aviso():
+def test_area_recusada_zera_o_interesse_e_fica_abaixo_da_nota_minima_com_aviso():
     candidato = perfil(habilidades=["Python"])
     candidato.areas_recusadas = [AreaDeInteresse.DADOS_IA]
 
@@ -275,7 +278,7 @@ def test_area_recusada_zera_o_interesse_e_limita_a_65_com_aviso():
         extracao(habilidades_obrigatorias=["Python"], areas_da_vaga=["dados_ia"]), candidato
     )
 
-    assert resultado.nota <= 65
+    assert resultado.nota == 35
     assert resultado.avisos_objetivos == ["Área que você recusou nos últimos dias: Dados e IA"]
 
 
@@ -823,17 +826,38 @@ def test_office_e_idioma_diferenciam_perfis_fora_de_computacao():
     assert incompleto.requisitos_nao_atendidos == ["Microsoft Excel", "Inglês"]
 
 
-def test_outra_subarea_do_mesmo_campo_nao_fica_presa_ao_teto_de_65():
+def test_vaga_de_outro_campo_fica_abaixo_da_nota_minima():
     perfil_web = perfil(habilidades=["SQL"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
     resultado = resultado_da(
-        extracao(habilidades_obrigatorias=["SQL"], areas_da_vaga=["infraestrutura_redes"]),
+        extracao(habilidades_obrigatorias=["SQL"], areas_da_vaga=["rotinas_administrativas"]),
         perfil_web,
+    )
+
+    assert resultado.nota == 35
+
+
+def test_vaga_que_cobre_a_subarea_marcada_e_outra_nao_e_filtrada():
+    perfil_dados = perfil(habilidades=["SQL"])
+    perfil_dados.areas_de_interesse = [AreaDeInteresse.DADOS_IA]
+
+    resultado = resultado_da(
+        extracao(habilidades_obrigatorias=["SQL"], areas_da_vaga=["suporte_tecnico", "dados_ia"]),
+        perfil_dados,
     )
 
     assert resultado.nota > 65
     assert resultado.avisos_objetivos == []
+
+
+def test_vaga_sem_subarea_reconhecida_continua_com_teto_de_65_para_quem_tem_interesses():
+    perfil_web = perfil(habilidades=["SQL"])
+    perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
+
+    resultado = resultado_da(extracao(habilidades_obrigatorias=["SQL"]), perfil_web)
+
+    assert resultado.nota == 65
 
 
 def test_subarea_marcada_ainda_vence_outra_subarea_do_mesmo_campo():
@@ -849,11 +873,11 @@ def test_subarea_marcada_ainda_vence_outra_subarea_do_mesmo_campo():
     )
 
 
-def test_programa_aberto_a_varias_formacoes_com_subarea_do_campo_nao_ganha_aviso():
+def test_programa_aberto_a_varias_formacoes_com_a_subarea_marcada_nao_ganha_aviso():
     perfil_web = perfil(habilidades=["Python", "Java"])
     perfil_web.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
-    aberto = extracao(area_da_vaga=None, areas_da_vaga=["dados_ia"])
-    do_campo = extracao(area_da_vaga="computacao", areas_da_vaga=["dados_ia"])
+    aberto = extracao(area_da_vaga=None, areas_da_vaga=["desenvolvimento_web"])
+    do_campo = extracao(area_da_vaga="computacao", areas_da_vaga=["desenvolvimento_web"])
 
     assert resultado_da(aberto, perfil_web).avisos_objetivos == []
     assert resultado_da(aberto, perfil_web).nota >= resultado_da(do_campo, perfil_web).nota - 5
@@ -864,7 +888,7 @@ def test_curso_desconhecido_com_interesses_ainda_reconhece_o_proprio_campo():
     exotico.curso = "Curso Que Ninguém Tem"
     exotico.areas_de_interesse = [AreaDeInteresse.DESENVOLVIMENTO_WEB]
 
-    resultado = resultado_da(extracao(areas_da_vaga=["dados_ia"]), exotico)
+    resultado = resultado_da(extracao(areas_da_vaga=["desenvolvimento_web"]), exotico)
 
     assert "Fora das suas áreas de interesse" not in resultado.avisos_objetivos
 
@@ -2144,3 +2168,296 @@ def test_vaga_que_descreve_as_habilidades_do_perfil_passa_a_vaga_muda():
     )
 
     assert pontuar(vaga(), descritiva, estudante).nota > pontuar(vaga(), muda, estudante).nota
+
+
+@pytest.mark.parametrize(
+    "requisito",
+    ["Informática", "informática", "Informática básica", "Conhecimentos de informática"],
+)
+def test_informatica_e_atendida_por_estudante_de_computacao(requisito: str):
+    resultado = resultado_da(extracao(habilidades_obrigatorias=[requisito, "Python"]))
+
+    assert resultado.requisitos_nao_atendidos == []
+    assert requisito in resultado.requisitos_atendidos
+
+
+def test_informatica_nao_conta_na_nota_de_quem_e_de_computacao():
+    so_informatica = resultado_da(extracao(habilidades_obrigatorias=["Informática básica"]))
+    sem_stack = resultado_da(extracao())
+
+    assert so_informatica.nota == sem_stack.nota
+
+
+def test_vaga_de_qualquer_curso_que_so_pede_informatica_nao_sobe_para_computacao():
+    generica = extracao(
+        area_da_vaga="administracao",
+        cursos_aceitos=[],
+        aceita_qualquer_curso=True,
+        habilidades_obrigatorias=["Informática básica", "Pacote Office"],
+    )
+    sem_a_informatica = generica.model_copy(update={"habilidades_obrigatorias": ["Pacote Office"]})
+
+    assert resultado_da(generica).nota == resultado_da(sem_a_informatica).nota
+    assert resultado_da(generica).nota < 60
+
+
+def test_informatica_fora_de_computacao_continua_dependendo_do_perfil():
+    resultado = resultado_da(
+        extracao(
+            area_da_vaga="administracao",
+            cursos_aceitos=["Administração"],
+            habilidades_obrigatorias=["Informática"],
+        ),
+        perfil_de_administracao(3),
+    )
+
+    assert resultado.requisitos_nao_atendidos == ["Informática"]
+
+
+def perfil_de_sistemas_no_sexto_periodo() -> Perfil:
+    return Perfil(
+        curso="Sistemas de Informação",
+        periodo=6,
+        habilidades=["Python", "SQL"],
+        cidade="São Paulo, SP",
+        modalidade=Modalidade.HIBRIDO,
+    )
+
+
+def pontuar_em_novembro(extracao_da_vaga: ExtracaoDaVaga, candidato: Perfil):
+    publicada = vaga().model_copy(update={"publicada_em": datetime(2026, 11, 20, tzinfo=UTC)})
+    return pontuar(publicada, extracao_da_vaga, candidato)
+
+
+def test_programa_que_pede_formatura_bem_depois_da_prevista_fica_abaixo_da_nota_minima():
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_a_partir_de="2028-12"),
+        perfil_de_sistemas_no_sexto_periodo(),
+    )
+
+    assert resultado.nota == 35
+    assert "Pede formatura a partir de 12/2028" in resultado.avisos_objetivos
+
+
+def test_formatura_pedida_dentro_de_um_semestre_da_prevista_nao_tem_teto():
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_a_partir_de="2028-06"),
+        perfil_de_sistemas_no_sexto_periodo(),
+    )
+
+    assert resultado.nota > 35
+    assert not any("formatura" in aviso for aviso in resultado.avisos_objetivos)
+
+
+def test_vaga_que_pede_formatura_proxima_nao_vai_para_quem_esta_no_comeco_do_curso():
+    calouro = perfil_de_sistemas_no_sexto_periodo().model_copy(update={"periodo": 1})
+
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_ate="2027-12"), calouro
+    )
+
+    assert resultado.nota == 35
+    assert "Pede formatura até 12/2027" in resultado.avisos_objetivos
+
+
+def test_formatura_dentro_da_janela_pedida_nao_tem_teto():
+    resultado = pontuar_em_novembro(
+        extracao(
+            habilidades_obrigatorias=["Python"],
+            formatura_a_partir_de="2027-12",
+            formatura_ate="2028-12",
+        ),
+        perfil_de_sistemas_no_sexto_periodo(),
+    )
+
+    assert resultado.nota > 35
+
+
+def test_curso_sem_duracao_conhecida_nao_sofre_a_regra_de_formatura():
+    sem_duracao = perfil_de_sistemas_no_sexto_periodo().model_copy(
+        update={"curso": "Engenharia de Software"}
+    )
+
+    resultado = pontuar_em_novembro(
+        extracao(habilidades_obrigatorias=["Python"], formatura_a_partir_de="2030-12"),
+        sem_duracao,
+    )
+
+    assert resultado.nota > 35
+
+
+def test_formatura_em_formato_que_nao_e_ano_e_mes_e_ignorada():
+    lida = extracao(formatura_a_partir_de="dez/2028", formatura_ate="2028-13")
+
+    assert lida.formatura_a_partir_de is None
+    assert lida.formatura_ate is None
+
+
+def test_aviso_nomeia_o_limite_da_janela_que_ficou_de_fora():
+    calouro = perfil_de_sistemas_no_sexto_periodo().model_copy(update={"periodo": 1})
+
+    resultado = pontuar_em_novembro(
+        extracao(formatura_a_partir_de="2026-12", formatura_ate="2027-12"), calouro
+    )
+
+    assert "Pede formatura até 12/2027" in resultado.avisos_objetivos
+    assert not any("a partir de" in aviso for aviso in resultado.avisos_objetivos)
+
+
+def test_formatura_e_estimada_pela_data_de_brasilia():
+    tarde_de_31_de_dezembro = vaga().model_copy(
+        update={"publicada_em": datetime(2027, 1, 1, 1, 0, tzinfo=UTC)}
+    )
+    no_ultimo_periodo = perfil_de_sistemas_no_sexto_periodo().model_copy(update={"periodo": 8})
+
+    resultado = pontuar(
+        tarde_de_31_de_dezembro, extracao(formatura_ate="2026-06"), no_ultimo_periodo
+    )
+
+    assert not any("formatura" in aviso for aviso in resultado.avisos_objetivos)
+
+
+def morador_de(cidade: str) -> Perfil:
+    return perfil().model_copy(update={"cidade": cidade})
+
+
+def test_vaga_que_exige_morar_em_outra_cidade_fica_abaixo_da_nota_minima_com_aviso():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ"]), morador_de("Rio de Janeiro, RJ")
+    )
+
+    assert resultado.nota == 35
+    assert "Exige morar em Queimados, RJ" in resultado.avisos_objetivos
+
+
+def test_exigencia_de_moradia_atendida_nao_muda_a_nota():
+    sem_exigencia = resultado_da(extracao(), morador_de("Queimados, RJ"))
+    com_exigencia = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ"]), morador_de("Queimados, RJ")
+    )
+
+    assert com_exigencia.nota == sem_exigencia.nota > 35
+    assert not any(aviso.startswith("Exige morar") for aviso in com_exigencia.avisos_objetivos)
+
+
+def test_basta_morar_em_uma_das_cidades_exigidas():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ", "Rio de Janeiro, RJ"]),
+        morador_de("Rio de Janeiro"),
+    )
+
+    assert resultado.nota > 35
+
+
+def test_cidade_da_mesma_regiao_nao_atende_a_exigencia_de_moradia():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ", "Japeri, RJ"]), morador_de("Niterói, RJ")
+    )
+
+    assert resultado.nota == 35
+    assert "Exige morar em Queimados, RJ ou Japeri, RJ" in resultado.avisos_objetivos
+
+
+def test_municipio_sem_estado_nao_e_exigencia_porque_pode_ser_bairro_de_outra_cidade():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Santo Amaro"]), morador_de("São Paulo, SP")
+    )
+
+    assert resultado.nota > 35
+
+
+def vaga_da_jooble(descricao: str) -> Vaga:
+    return vaga().model_copy(
+        update={"fonte": "jooble", "descricao": descricao, "descricao_completa": False}
+    )
+
+
+def test_modalidade_dentro_de_parentese_cortado_no_inicio_nao_entra_na_vaga():
+    trecho = (
+        "...presencial); Nossos escritórios estão localizados na região da Vila Leopoldina - SP; "
+        "Jornada do estágio: 10h às 17h30min..."
+    )
+
+    resultado = pontuar(vaga_da_jooble(trecho), extracao(modalidade="presencial"), perfil())
+
+    assert resultado.vaga.modalidade is None
+
+
+@pytest.mark.parametrize(
+    "trecho",
+    [
+        "...de trabalho híbrido (remoto e presencial); Nosso escritório fica em São Paulo...",
+        "...presencial); Modelo de trabalho presencial na Vila Leopoldina...",
+        "...VAGA DE ESTÁGIO EM TI – REMOTO ENVIAR PARA o e-mail (até sexta)...",
+        "Modelo de trabalho: presencial); escritório no centro.",
+        "...para 10 vagas); Bolsa de R$ 1.500 e vale-transporte...",
+        "...Estágio presencial em SP. Requisitos: 1) cursando Direito; 2) Excel...",
+        "...presencial, ver site :) obrigado...",
+        "...presencial em SP, requisitos 1) cursando Direito...",
+        "...Atuação 100% presencial 2) Conhecimento em Excel...",
+        "...Estágio presencial a) cursando Direito b) Excel...",
+    ],
+)
+def test_modalidade_fora_de_parentese_cortado_continua_valendo(trecho):
+    resultado = pontuar(vaga_da_jooble(trecho), extracao(modalidade="presencial"), perfil())
+
+    assert resultado.vaga.modalidade is Modalidade.PRESENCIAL
+
+
+@pytest.mark.parametrize(
+    "alteracao",
+    [{"titulo": "Estágio Remoto em Marketing"}, {"localizacao": "Remoto"}],
+)
+def test_modalidade_no_titulo_ou_no_local_vale_mesmo_com_parentese_cortado(alteracao):
+    vaga_remota = vaga_da_jooble("...remoto); Bolsa de R$ 1.200...").model_copy(update=alteracao)
+
+    resultado = pontuar(vaga_remota, extracao(modalidade="remoto"), perfil())
+
+    assert resultado.vaga.modalidade is Modalidade.REMOTO
+
+
+def test_bairro_na_exigencia_de_moradia_nao_veta_quem_mora_na_cidade():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Jacarepaguá, RJ", "Oswaldo Cruz, RJ"]),
+        morador_de("Rio de Janeiro, RJ"),
+    )
+
+    assert resultado.nota > 35
+    assert not any(aviso.startswith("Exige morar") for aviso in resultado.avisos_objetivos)
+
+
+@pytest.mark.parametrize(
+    ("residencia_exigida", "cidade"),
+    [
+        (["Jacarepaguá, RJ", "Niterói, RJ"], "Rio de Janeiro, RJ"),
+        (["São Paulo, SP", "Osasco"], "Osasco, SP"),
+        (["São Paulo, SP", "Grande São Paulo, SP"], "Guarulhos, SP"),
+        (["Rio de Janeiro, RJ", "Baixada Fluminense, RJ"], "Nova Iguaçu, RJ"),
+        (["Queimados, RJ", "Japery, RJ"], "Japeri, RJ"),
+        (["São Paulo, SP", "Mogi das Cruzes - SP"], "Mogi das Cruzes, SP"),
+    ],
+)
+def test_alternativa_que_nao_e_municipio_com_estado_cancela_a_exigencia_de_moradia(
+    residencia_exigida, cidade
+):
+    resultado = resultado_da(extracao(residencia_exigida=residencia_exigida), morador_de(cidade))
+
+    assert resultado.nota > 35
+    assert not any(aviso.startswith("Exige morar") for aviso in resultado.avisos_objetivos)
+
+
+def test_cidade_repetida_na_exigencia_aparece_uma_vez_no_aviso():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ", " Queimados, RJ"]),
+        morador_de("Rio de Janeiro, RJ"),
+    )
+
+    assert "Exige morar em Queimados, RJ" in resultado.avisos_objetivos
+
+
+def test_cidade_do_perfil_fora_do_catalogo_nao_e_vetada_pela_exigencia_de_moradia():
+    resultado = resultado_da(
+        extracao(residencia_exigida=["Queimados, RJ"]), morador_de("Cidade Que Não Existe")
+    )
+
+    assert resultado.nota > 35

@@ -6,10 +6,12 @@ from uuid import UUID
 import httpx
 from pytest_httpx import HTTPXMock
 
+import radar.__main__ as cli
+from radar.collectors.adzuna import FRASES_DE_TRABALHO_REMOTO, CotaDaAdzuna
 from radar.collectors.adzuna import URL_BUSCA as URL_ADZUNA
-from radar.collectors.adzuna import CotaDaAdzuna
 from radar.collectors.cota import CotaDeRequisicoes
 from radar.collectors.factory import (
+    alguem_aceita_trabalho_remoto,
     areas_de_interesse,
     cidades_de_interesse,
     criar_coletor,
@@ -227,6 +229,42 @@ def test_sem_curso_desconhecido_nao_ha_busca_geral(httpx_mock):
     assert all("what_or" in requisicao.url.params for requisicao in httpx_mock.get_requests())
 
 
+def test_quem_nao_e_presencial_aceita_trabalho_remoto():
+    assert alguem_aceita_trabalho_remoto([usuario(1, "Rio", Modalidade.INDIFERENTE)])
+    assert alguem_aceita_trabalho_remoto([usuario(1, "Rio", Modalidade.HIBRIDO)])
+    assert alguem_aceita_trabalho_remoto([usuario(1, "Rio", Modalidade.REMOTO)])
+
+
+def test_grupo_so_de_presenciais_nao_aceita_trabalho_remoto():
+    assert not alguem_aceita_trabalho_remoto([usuario(1, "Rio", Modalidade.PRESENCIAL)])
+    assert not alguem_aceita_trabalho_remoto([])
+
+
+def test_busca_remota_chega_so_ao_coletor_da_adzuna(httpx_mock: HTTPXMock):
+    httpx_mock.add_response(
+        url=re.compile(re.escape(URL_ADZUNA)), json={"results": []}, is_reusable=True
+    )
+    httpx_mock.add_response(
+        url=re.compile(re.escape(URL_JOOBLE)), json={"jobs": []}, is_reusable=True
+    )
+    with httpx.Client() as cliente:
+        criar_coletor(
+            settings_com_a_adzuna_e_a_jooble(),
+            cliente,
+            AGORA,
+            termos=("software",),
+            busca_remota=True,
+        ).coletar()
+    frases = [
+        requisicao.url.params.get("what_phrase")
+        for requisicao in httpx_mock.get_requests()
+        if requisicao.url.host == "api.adzuna.com"
+    ]
+    assert [frase for frase in frases if frase] == list(FRASES_DE_TRABALHO_REMOTO)
+    jooble = [r for r in httpx_mock.get_requests() if r.url.host != "api.adzuna.com"]
+    assert all("home office" not in r.content.decode() for r in jooble)
+
+
 def test_jooble_busca_so_estagio_mesmo_com_termos_de_area_e_busca_geral(httpx_mock: HTTPXMock):
     httpx_mock.add_response(
         url=re.compile(re.escape(URL_JOOBLE)), json={"jobs": []}, is_reusable=True
@@ -284,3 +322,29 @@ def test_cota_da_jooble_chega_ao_coletor_da_jooble_e_so_a_ele(httpx_mock: HTTPXM
 
     assert cota_da_adzuna.requisicoes == 2
     assert cota_da_jooble.requisicoes == 2
+
+
+def frases_pedidas_a_adzuna(httpx_mock: HTTPXMock, usuarios: list[Usuario]) -> list[str]:
+    httpx_mock.add_response(
+        url=re.compile(re.escape(URL_ADZUNA)), json={"results": []}, is_reusable=True
+    )
+    with httpx.Client() as cliente:
+        cli.montar_coletor(settings_de_teste("adzuna"), cliente, usuarios).coletar()
+    return [
+        requisicao.url.params["what_phrase"]
+        for requisicao in httpx_mock.get_requests()
+        if "what_phrase" in requisicao.url.params
+    ]
+
+
+def test_diario_busca_vaga_remota_quando_alguem_aceita_trabalho_remoto(httpx_mock: HTTPXMock):
+    grupo = [
+        usuario(1, "Rio de Janeiro, RJ", Modalidade.PRESENCIAL),
+        usuario(2, "Rio de Janeiro, RJ", Modalidade.INDIFERENTE),
+    ]
+    assert frases_pedidas_a_adzuna(httpx_mock, grupo) == list(FRASES_DE_TRABALHO_REMOTO)
+
+
+def test_diario_so_de_presenciais_nao_busca_vaga_remota(httpx_mock: HTTPXMock):
+    grupo = [usuario(1, "Rio de Janeiro, RJ", Modalidade.PRESENCIAL)]
+    assert frases_pedidas_a_adzuna(httpx_mock, grupo) == []

@@ -1,7 +1,7 @@
 import json
 from datetime import UTC, datetime
 
-from radar.domain.models import Modalidade, OrigemDoAnuncio, Vaga
+from radar.domain.models import ExtracaoDaVaga, Modalidade, OrigemDoAnuncio, Vaga
 from radar.matching.extracao import ExtracoesDeVagas
 from radar.matching.prompt import INSTRUCAO_DE_EXTRACAO, descrever_vaga, montar_prompt
 
@@ -49,12 +49,37 @@ def test_extrai_curso_periodo_e_experiencia_como_fatos_da_vaga():
     assert "experiencia_minima_anos" in INSTRUCAO_DE_EXTRACAO
 
 
+def test_periodo_de_preferencia_nao_e_periodo_minimo():
+    assert "Período marcado como preferência não é exigência e fica null" in INSTRUCAO_DE_EXTRACAO
+    assert '"preferencialmente a partir do 4º semestre"' in INSTRUCAO_DE_EXTRACAO
+    assert '"desejável a partir do 6º período" são null' in INSTRUCAO_DE_EXTRACAO
+    assert '"cursando do 4º ao 7º período" é 4' in INSTRUCAO_DE_EXTRACAO
+
+
 def test_prompt_nao_carrega_perfil_para_poder_ser_reaproveitado():
     montado = montar_prompt([vaga()])
 
     assert "Candidato" not in montado
     assert "Perfil" not in montado
     assert "Habilidades:" not in montado
+
+
+def test_arte_3d_e_design_nao_contam_como_desenvolvimento_web():
+    assert (
+        'Arte 3D, animação, design e audiovisual não contam como "desenvolvimento_web"'
+        in INSTRUCAO_DE_EXTRACAO
+    )
+    assert "mesmo em parceria com o time de programação" in INSTRUCAO_DE_EXTRACAO
+    assert '"modelagem 3D, texturas e shaders" é arte digital' in INSTRUCAO_DE_EXTRACAO
+
+
+def test_projeto_de_engenharia_nao_conta_como_gestao_de_projetos():
+    assert (
+        'Projeto de engenharia ou de arquitetura não conta como "gestao_de_projetos"'
+        in INSTRUCAO_DE_EXTRACAO
+    )
+    assert '"elaboração de desenhos técnicos no AutoCAD"' in INSTRUCAO_DE_EXTRACAO
+    assert "arquitetura, desenho técnico, projeto de obra" in INSTRUCAO_DE_EXTRACAO
 
 
 def test_modalidade_nunca_e_deduzida_pela_cidade():
@@ -100,3 +125,21 @@ def test_origem_do_anuncio_fica_fora_do_prompt_e_do_formato_pedido_a_ia():
     assert montar_prompt([com_origem]) == montar_prompt([vaga()])
     assert "origem" not in formato
     assert "parceiro" not in formato
+
+
+def test_previsao_de_formatura_e_extraida_como_ano_e_mes():
+    assert "formatura_a_partir_de" in INSTRUCAO_DE_EXTRACAO
+    assert "formatura_ate" in INSTRUCAO_DE_EXTRACAO
+    assert '"2028-12"' in INSTRUCAO_DE_EXTRACAO
+    assert "Prazos relativos" in INSTRUCAO_DE_EXTRACAO
+
+
+def test_exigencia_de_moradia_e_extraida_como_municipios():
+    formato = ExtracaoDaVaga.model_json_schema()["properties"]
+
+    assert "residencia_exigida" in formato
+    assert "residencia_exigida" in INSTRUCAO_DE_EXTRACAO
+    assert '["Queimados, RJ"]' in INSTRUCAO_DE_EXTRACAO
+    assert "Bairro não é município" in INSTRUCAO_DE_EXTRACAO
+    assert "Grande SP" in INSTRUCAO_DE_EXTRACAO
+    assert "residir em Jacarepaguá ou Niterói" in INSTRUCAO_DE_EXTRACAO

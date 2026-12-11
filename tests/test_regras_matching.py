@@ -274,3 +274,61 @@ def test_aplicar_as_regras_duas_vezes_nao_repete_ponto_nem_aviso():
 
     assert para_pcd.pontos_a_favor == ["Vaga exclusiva para PCD"]
     assert len(para_outros.avisos_objetivos) == 1
+
+
+def test_limita_vaga_remota_para_perfil_presencial():
+    presencial = perfil(Modalidade.PRESENCIAL)
+    remota = ResultadoMatch(vaga=vaga_em("Rio de Janeiro, RJ", Modalidade.REMOTO), nota=88)
+
+    corrigido = aplicar_regras_objetivas([remota], presencial)[0]
+
+    assert corrigido.nota == 30
+    assert corrigido.avisos_objetivos == ["Nota limitada a 30: modalidade incompatível"]
+
+
+@pytest.mark.parametrize(
+    "modalidade_do_perfil",
+    [Modalidade.HIBRIDO, Modalidade.INDIFERENTE, Modalidade.REMOTO],
+)
+def test_limita_vaga_de_outra_cidade_que_nao_declara_trabalho_remoto(
+    modalidade_do_perfil: Modalidade,
+):
+    em_canoas = ResultadoMatch(vaga=vaga_em("Canoas, Rio Grande do Sul", None), nota=88)
+
+    corrigido = aplicar_regras_objetivas([em_canoas], perfil(modalidade_do_perfil))[0]
+
+    assert corrigido.nota == 30
+    assert corrigido.avisos_objetivos == [
+        "Nota limitada a 30: vaga de outra cidade sem trabalho remoto declarado"
+    ]
+
+
+@pytest.mark.parametrize(
+    "modalidade_do_perfil",
+    [Modalidade.HIBRIDO, Modalidade.INDIFERENTE, Modalidade.PRESENCIAL],
+)
+def test_vaga_da_propria_cidade_sem_modalidade_continua_sem_teto(
+    modalidade_do_perfil: Modalidade,
+):
+    no_rio = ResultadoMatch(vaga=vaga_em("Rio de Janeiro, RJ", None), nota=88)
+
+    assert aplicar_regras_objetivas([no_rio], perfil(modalidade_do_perfil))[0].nota == 88
+
+
+def test_vaga_remota_de_outra_cidade_continua_sem_teto_para_quem_nao_e_presencial():
+    remota = ResultadoMatch(vaga=vaga_em("Canoas, Rio Grande do Sul", Modalidade.REMOTO), nota=88)
+
+    assert aplicar_regras_objetivas([remota], perfil(Modalidade.INDIFERENTE))[0].nota == 88
+
+
+def test_vaga_de_outra_cidade_com_modalidade_indiferente_tem_o_aviso_de_remoto_nao_declarado():
+    em_canoas = ResultadoMatch(
+        vaga=vaga_em("Canoas, Rio Grande do Sul", Modalidade.INDIFERENTE), nota=88
+    )
+
+    corrigido = aplicar_regras_objetivas([em_canoas], perfil(Modalidade.HIBRIDO))[0]
+
+    assert corrigido.nota == 30
+    assert corrigido.avisos_objetivos == [
+        "Nota limitada a 30: vaga de outra cidade sem trabalho remoto declarado"
+    ]

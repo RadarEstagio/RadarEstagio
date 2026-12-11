@@ -7,7 +7,7 @@ import httpx
 
 from radar.collectors.cota import CotaDeRequisicoes, CotaEsgotada
 from radar.collectors.errors import ColetaIncompleta, ErroDeColeta
-from radar.collectors.tentativas import requisitar_com_tentativas
+from radar.collectors.tentativas import TENTATIVAS_POR_REQUISICAO, requisitar_com_tentativas
 from radar.domain.models import Vaga
 from radar.settings import Settings
 
@@ -18,6 +18,7 @@ LOCALIZACAO_PADRAO = "Brasil"
 TERMO_OBRIGATORIO = "estágio"
 RESULTADOS_POR_PAGINA = 50
 LIMITE_DE_PAGINAS_POR_REGIAO = 10
+FRASES_DE_TRABALHO_REMOTO = ("home office", "100% remoto", "trabalho remoto")
 POSICAO_DO_ESTADO = 2
 POSICAO_DA_CIDADE = 3
 TAMANHO_DO_RESUMO_DA_API = 500
@@ -53,6 +54,7 @@ class ColetorAdzuna:
         termos: Iterable[str] = (),
         busca_geral: bool = False,
         cota: CotaDaAdzuna | None = None,
+        busca_remota: bool = False,
     ) -> None:
         self._settings = settings
         self._cliente_http = cliente_http
@@ -63,22 +65,21 @@ class ColetorAdzuna:
         self._buscas = tuple(
             dict.fromkeys([dirigida] + ([""] if busca_geral or not dirigida else []))
         )
+        self._frases_remotas = FRASES_DE_TRABALHO_REMOTO if busca_remota else ()
 
     def coletar(self) -> list[Vaga]:
         vagas_por_id: dict[str, Vaga] = {}
         try:
             for cidade in (*self._cidades, None):
                 for termos in self._buscas:
-                    for item in self._buscar_regiao(cidade, termos):
-                        vaga = converter_ou_ignorar(item)
-                        if vaga is not None:
-                            vagas_por_id.setdefault(vaga.id_externo, vaga)
+                    self._guardar(self._buscar_regiao(cidade, termos), vagas_por_id)
         except CotaEsgotada:
             if not vagas_por_id:
                 raise ErroDeColeta("Cota da Adzuna esgotada antes da primeira busca") from None
             logger.warning(
                 "Cota da Adzuna esgotada; a coleta parou com %d vagas", len(vagas_por_id)
             )
+            return list(vagas_por_id.values())
         except ErroDeColeta as erro:
             if not vagas_por_id:
                 raise
@@ -86,19 +87,46 @@ class ColetorAdzuna:
                 "Coleta da Adzuna interrompida com %d vagas: %s", len(vagas_por_id), erro
             )
             raise ColetaIncompleta(str(erro), list(vagas_por_id.values())) from erro
+        self._buscar_vagas_remotas(vagas_por_id)
         return list(vagas_por_id.values())
 
-    def _buscar_regiao(self, cidade: str | None, termos: str) -> Iterator[dict]:
+    def _buscar_vagas_remotas(self, vagas_por_id: dict[str, Vaga]) -> None:
+        for frase in self._frases_remotas:
+            if not self._cota.tem_saldo(TENTATIVAS_POR_REQUISICAO):
+                logger.warning("Busca remota da Adzuna pulada a partir de %r: sem saldo", frase)
+                return
+            try:
+                self._guardar(self._buscar_regiao(None, self._buscas[0], frase), vagas_por_id)
+            except (CotaEsgotada, ErroDeColeta) as erro:
+                logger.warning(
+                    "Busca remota da Adzuna por %r interrompida: %s",
+                    frase,
+                    str(erro) or "cota esgotada",
+                )
+
+    def _guardar(self, itens: Iterable[dict], vagas_por_id: dict[str, Vaga]) -> None:
+        for item in itens:
+            vaga = converter_ou_ignorar(item)
+            if vaga is not None:
+                vagas_por_id.setdefault(vaga.id_externo, vaga)
+
+    def _buscar_regiao(
+        self, cidade: str | None, termos: str, frase: str | None = None
+    ) -> Iterator[dict]:
         for pagina in range(1, LIMITE_DE_PAGINAS_POR_REGIAO + 1):
-            resultados = self._buscar_pagina(pagina, cidade, termos)
+            if frase and not self._cota.tem_saldo(TENTATIVAS_POR_REQUISICAO):
+                return
+            resultados = self._buscar_pagina(pagina, cidade, termos, frase)
             yield from resultados
             if len(resultados) < RESULTADOS_POR_PAGINA:
                 break
 
-    def _buscar_pagina(self, pagina: int, cidade: str | None, termos: str) -> list[dict]:
+    def _buscar_pagina(
+        self, pagina: int, cidade: str | None, termos: str, frase: str | None
+    ) -> list[dict]:
         resposta = requisitar_com_tentativas(
             "Adzuna",
-            lambda: self._requisitar(pagina, cidade, termos),
+            lambda: self._requisitar(pagina, cidade, termos, frase),
             self._esperar,
         )
         try:
@@ -110,13 +138,17 @@ class ColetorAdzuna:
             raise ErroDeColeta("Adzuna respondeu sem a lista de vagas em results")
         return resultados
 
-    def _requisitar(self, pagina: int, cidade: str | None, termos: str) -> httpx.Response:
+    def _requisitar(
+        self, pagina: int, cidade: str | None, termos: str, frase: str | None
+    ) -> httpx.Response:
         self._cota.reservar()
         return self._cliente_http.get(
-            f"{URL_BUSCA}/{pagina}", params=self._parametros_da_busca(cidade, termos)
+            f"{URL_BUSCA}/{pagina}", params=self._parametros_da_busca(cidade, termos, frase)
         )
 
-    def _parametros_da_busca(self, cidade: str | None, termos: str) -> dict[str, str | int]:
+    def _parametros_da_busca(
+        self, cidade: str | None, termos: str, frase: str | None
+    ) -> dict[str, str | int]:
         parametros: dict[str, str | int] = {
             "app_id": self._settings.adzuna_app_id,
             "app_key": self._settings.adzuna_app_key,
@@ -129,6 +161,8 @@ class ColetorAdzuna:
             parametros["what_or"] = termos
         if cidade:
             parametros["where"] = cidade
+        if frase:
+            parametros["what_phrase"] = frase
         return parametros
 
 

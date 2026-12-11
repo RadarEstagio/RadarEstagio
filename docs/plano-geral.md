@@ -235,8 +235,46 @@ Qualidade das recomendações:
 - **Abertas desde a quarta rodada (09/09):** refiltrar depois do enriquecimento as vagas que o
   pré-filtro cortou recuperaria os ~7% de vagas remotas que só dizem isso depois dos 500
   caracteres da Adzuna; "Banco de Talentos" não é vaga aberta e chega como estágio.
-- **Frase de preferência lida como período mínimo** esconde a vaga de quem está antes do período;
-  a correção é uma frase no prompt, adiada porque troca `VERSAO_DA_EXTRACAO` e reextrai o cache.
+- **Limpeza do motor de 30/11 a conferir.** Sete regras saíram da avaliação manual dos 279
+  envios de 17 a 30/11 ([decisões do motor](decisoes-do-motor.md#limpeza-pela-avaliação-dos-envios-30112026)).
+  Falta repetir a mesma avaliação sobre duas semanas de envios depois do merge (sinal: 60% ou
+  mais de aceitáveis ou melhores, contra 33% antes; a simulação de 01/12 deu 69%) e conferir no resumo das 07:23 a reextração
+  pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2` (e para `5e1a5d31` depois dos ajustes de 02/12 e
+  `85f0805c` depois do prompt de 05/12).
+- **Reserva do dia vazio (01/12).** Resolveu o perfil de Administração de interesse estreito (de 0
+  para vaga em 11 dos 13 dias na simulação), com 3 lixo em 19. Computação ficou sem reserva; as
+  outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir na
+  avaliação depois do merge, separando as vagas que vieram pela reserva: o aviso não vai para o
+  banco nem para o log, que é público. Até 01/12 elas eram as enviadas sem subárea marcada no
+  perfil; desde 02/12 a reserva também manda vaga sem subárea nenhuma, que o caminho normal também
+  manda (teto de 65), e essas não se distinguem sem o aviso. Se a avaliação precisar separar,
+  gravar o caminho de cada envio.
+- **Exigência de moradia (02/12).** Vaga que exige morar num município fica em 35 para quem mora
+  fora dele; exigência de bairro ("residir em Jacarepaguá"), sozinho ou como alternativa, passa,
+  porque o perfil não tem bairro, "ou cidades vizinhas" tira a vaga da vizinha, porque não há
+  lista de limítrofes, e a cidade do perfil é onde a pessoa procura vaga, não necessariamente onde
+  mora. O Gemini erra 2 em 140 para o lado de vetar a vizinha ("e/ou ter fácil acesso"). Conferir
+  na próxima avaliação se aparece vaga de bairro distante ou vizinha perdida
+  ([decisões do motor](decisoes-do-motor.md#ajustes-pelo-diário-de-0212-02122026)).
+- **Busca remota (01/12) sem medição de produção.** Três buscas nacionais por frase na Adzuna;
+  quantas vagas novas trazem, quantas passam no pré-filtro e quanto custam de extração só se vê no
+  resumo dos próximos diários. A Jooble não ganhou busca equivalente.
+- **Volume para computação no Rio.** Mesmo com as mudanças de 01/12, a simulação dá vaga em 6 dos
+  13 dias para Engenharia de Software no Rio: a Adzuna tinha 166 vagas de estágio no Rio em 3 dias,
+  de todas as áreas, e o diário já pegava quase todas. Mais volume aí só vem de fonte nova.
+- **Formatura só para cursos de duração padrão.** Engenharia de Software, tecnólogos e curso
+  desconhecido ficam sem a regra, e o período do cadastro não avança com o tempo, então a
+  estimativa envelhece com o perfil.
+- **Republicação por agência com outro nome** (Grupo Capacitare com Valia e EDF, Hire Now com
+  BAT) e com outro título ainda chega duas vezes.
+- **Vaga que não declara habilidades.** Com cobertura neutra, a nota máxima fica perto de 64 a 66
+  e, com experiência desejável, de 56 a 59: passa na nota mínima 55 (01/12), mas não teria passado
+  na de 60. Medir na avaliação depois do merge se essas vagas são boas.
+- **Prompt de 05/12 a conferir.** A frase de preferência deixou de virar período mínimo, e arte 3D
+  e projeto de engenharia saíram de `desenvolvimento_web` e `gestao_de_projetos`. Quando o Gemini
+  deixa as subáreas vazias, a vaga ainda chega a 55 pelo caminho sem subárea (1 de 3 rodadas nos
+  dois casos), e título que exige o período com corpo que só prefere fica sem mínimo
+  ([decisões do motor](decisoes-do-motor.md#áreas-e-período-de-preferência-no-prompt-05122026)).
 - **Frontend num arquivo só.** `web/assets/app.js` tem 2.367 linhas com estado compartilhado; a
   recomendação de 10/09 foi separar responsabilidades sem trocar de framework.
 

@@ -67,6 +67,16 @@ def identificar_municipio(localizacao: str) -> Municipio:
     return Municipio(nome_normalizado, uf)
 
 
+def municipio_conhecido(localizacao: str) -> bool:
+    return identificar_municipio(localizacao) in REGIAO_DO_MUNICIPIO
+
+
+def municipio_conhecido_com_estado(localizacao: str) -> bool:
+    _, _, estado = localizacao.partition(",")
+    tem_estado = PREFIXO_DO_ESTADO.sub("", normalizar_lugar(estado)) in UF_DO_ESTADO
+    return tem_estado and municipio_conhecido(localizacao)
+
+
 def _mesma_cidade(uma: Municipio, outra: Municipio) -> bool:
     ufs_conferem = uma.uf is None or outra.uf is None or uma.uf == outra.uf
     return bool(uma.nome) and uma.nome == outra.nome and ufs_conferem

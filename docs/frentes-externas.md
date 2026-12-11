@@ -144,6 +144,19 @@ foram 1.109 vagas coletadas e 156 candidatas de algum perfil, sem falha de leitu
 Adzuna. Os números, a decisão e os limites estão nas
 [decisões do motor](decisoes-do-motor.md#anúncios-vencidos-do-empregopt-16112026).
 
+**Volume da Adzuna e da Jooble no diário (01/12/2026).** Medido no banco, só leitura, e com 16
+consultas à Adzuna (11 só de contagem, com `results_per_page=1`), fora do registro de uso; o
+diário do dia gastou 25. De 18/11 a 30/11 o diário coletou 479 vagas novas (364 da Adzuna, 115 da Jooble), 348
+depois da deduplicação, e usou de 24 a 40 das 250 requisições diárias da Adzuna e de 11 a 19 das
+100 da Jooble: a paginação acaba antes da cota. Contagens da Adzuna em 01/12, nos 3 dias
+anteriores: 166 vagas de estágio no Rio de Janeiro, de todas as áreas (95 com os termos de
+computação; "estagiário" dá a mesma contagem que "estágio"), 391 em São Paulo e 3.523 no país,
+das quais 2.137 com os termos de computação; a busca nacional lê 10 páginas de 50. Em 7 dias, com
+os termos de computação: "home office" 141, "trabalho remoto" 144 e "100% remoto" 15, com ruído
+de vaga comercial e de suporte "presencial e remoto". Com o perfil de Engenharia de Software do
+Rio, 31 vagas passaram no pré-filtro em 13 dias. O que isso decidiu está nas
+[decisões do motor](decisoes-do-motor.md#ajustes-antes-do-merge-01122026).
+
 **Jooble sobre o pré-filtro (16/11/2026).** Também sem linha real na matriz, porque a fonte está
 desligada. Sobre as respostas das sondagens desse dia, a primeira página da busca "estágio" no Rio
 em 5 dias (100 dos 137 anúncios) deixou 87 vagas únicas depois do corte por origem, e o pré-filtro

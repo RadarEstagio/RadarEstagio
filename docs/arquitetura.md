@@ -39,7 +39,8 @@ radar/
   collectors/    de onde vêm as vagas (um por fonte + composto) → cumpre ColetorDeVagas
   filtering/     dedupe e regras baratas antes da IA
   matching/      IA: prompt, cliente, lotes    → cumpre ExtratorDeVagas
-                 pontuação determinística      → compatibilidade.py, avaliacoes.py
+                 pontuação determinística      → compatibilidade.py, avaliacoes.py,
+                 regras.py, reserva.py
   notification/  formatar e enviar a mensagem  → cumpre Notificador
   storage/       usuários, notas e envios      → cumpre Repositorio (Postgres ou memória)
   pipeline.py    orquestra; sem lógica própria
@@ -60,7 +61,9 @@ por título, e nomes de curso são comparados inteiros depois da normalização 
 complementos e abreviações). As regras e as medições estão nas
 [decisões do motor](decisoes-do-motor.md#áreas-uma-fonte-só-para-curso-vaga-banco-e-site-08092026).
 Quando algum perfil não tem área reconhecida, a Adzuna soma uma busca geral de estágio,
-respeitando os limites de paginação existentes; isso não garante cobertura integral. A Jooble
+respeitando os limites de paginação existentes; isso não garante cobertura integral. Quando algum
+perfil não é presencial, soma três buscas nacionais com os termos das áreas e uma frase de
+trabalho remoto, por último na fila da cota. A Jooble
 não usa os termos de busca das áreas: busca só "estágio" por região e deixa a área para o
 pré-filtro.
 
@@ -295,7 +298,10 @@ Com mais de uma fonte, a mesma vaga pode chegar duas vezes. `filtering/duplicata
 cidade normalizados e fica com a versão **mais completa**: quem informa modalidade ganha; depois,
 a cópia de fonte que só entrega trecho (a Jooble) perde para a de outra fonte; empate →
 descrição mais longa. Empresa sem nome ("Empresa não informada", "Confidencial") não distingue
-anúncio algum, então nesse caso a chave leva também a descrição. Não precisa de IA para isso — é a mesma vaga, a nota seria a mesma; o
+anúncio algum, então nesse caso a chave leva também a descrição; desde 30/11/2026 essa vaga sai
+no pré-filtro. Título igual sem o sufixo de estado (" - RJ") e mesma cidade, com a mesma empresa
+identificada, também é a mesma vaga quando um lado é trecho da Jooble ou curto demais para
+comparar a descrição. Não precisa de IA para isso — é a mesma vaga, a nota seria a mesma; o
 que muda é a informação que chega ao extrator.
 
 `Vaga.modalidade` é opcional: a Adzuna não a informa. O pré-filtro decide pelo campo quando
@@ -338,8 +344,9 @@ Regras para não afetar quem já usa:
 - **Avaliação gravada antes do envio.** `guardar_avaliacoes` roda antes de chamar o Telegram e
   `registrar_envios` roda depois: uma falha de entrega não descarta o que a IA já custou, e o
   dia seguinte não reavalia as mesmas vagas.
-- **Todo dia tem mensagem, mas nenhuma é vazia.** Sem vaga aprovada, o estudante recebe que
-  nada compatível apareceu e que a busca volta amanhã; o porquê e o aviso depois de dias de
+- **Todo dia tem mensagem, mas nenhuma é vazia.** Sem vaga aprovada nem vaga da reserva do dia
+  vazio (fora de computação, até 3 de outra subárea do curso), o estudante recebe que nada
+  compatível apareceu e que a busca volta amanhã; o porquê e o aviso depois de dias de
   silêncio estão nas [decisões do motor](decisoes-do-motor.md#qualidade-da-mensagem-e-do-pré-filtro).
 - **Recusas seguidas pausam o perfil.** Cada recusa do destinatário (403, ou o 400 que o nomeia)
   incrementa `perfis.falhas_de_envio`; ao atingir `FALHAS_DE_ENVIO_ATE_PAUSAR` o perfil sai de
