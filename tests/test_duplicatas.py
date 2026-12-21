@@ -688,10 +688,11 @@ def test_copia_da_mesma_vaga_com_prefixo_na_descricao_e_a_mesma_vaga():
     assert remover_republicacoes_de([com_prefixo], [sem_prefixo]) == []
 
 
-def test_mesma_empresa_e_titulo_com_so_o_texto_institucional_em_comum_continua():
+@pytest.mark.parametrize("empresa", ["Caterpillar, Inc.", "BuscarVagas"])
+def test_mesmo_titulo_com_so_o_texto_institucional_em_comum_continua(empresa: str):
     adocao_digital = vaga_da_caterpillar(
         PREFIXO_DA_ADZUNA + " " + CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL,
-        empresa="Caterpillar, Inc.",
+        empresa=empresa,
     )
     controladoria = vaga_da_caterpillar(
         CORPO_DA_VAGA_DE_CONTROLADORIA + " " + TEXTO_INSTITUCIONAL, numero=2
@@ -713,15 +714,21 @@ def test_copia_com_prefixo_em_outra_cidade_continua():
     assert remover_republicacoes_de([em_piracicaba], [em_sao_paulo]) == [em_piracicaba]
 
 
-def test_copia_com_prefixo_de_outra_empresa_continua():
-    da_caterpillar = vaga_da_caterpillar(
-        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL
+@pytest.mark.parametrize(
+    ("empresa", "outro_nome"), [("Caterpillar", "BuscarVagas"), ("RH10", "Rh dez")]
+)
+def test_copia_com_prefixo_e_outro_nome_de_empresa_e_a_mesma_vaga(empresa: str, outro_nome: str):
+    sem_prefixo = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL, empresa=empresa
     )
-    de_agencia = vaga_da_caterpillar(
+    com_prefixo = vaga_da_caterpillar(
         PREFIXO_DA_ADZUNA + " " + CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL,
-        empresa="BuscarVagas",
+        empresa=outro_nome,
         numero=2,
     )
 
-    assert remover_duplicatas([da_caterpillar, de_agencia]) == [da_caterpillar, de_agencia]
-    assert not republicacao_da_mesma_empresa(da_caterpillar, de_agencia)
+    assert not descricoes_semelhantes(sem_prefixo, com_prefixo)
+    assert remover_duplicatas([sem_prefixo, com_prefixo]) == [com_prefixo]
+    assert remover_republicacoes_de([sem_prefixo], [com_prefixo]) == []
+    assert remover_republicacoes_de([com_prefixo], [sem_prefixo]) == []
+    assert not republicacao_da_mesma_empresa(sem_prefixo, com_prefixo)

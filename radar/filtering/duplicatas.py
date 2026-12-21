@@ -94,11 +94,13 @@ def titulo_que_distingue_a_vaga(vaga: Vaga) -> bool:
 def mesma_vaga(primeira: Vaga, segunda: Vaga) -> bool:
     if descricoes_semelhantes(primeira, segunda):
         return True
+    if descricoes_inteiras_semelhantes(primeira, segunda):
+        return True
     if not mesma_empresa_identificada(primeira, segunda):
         return False
     if descricao_que_nao_se_compara(primeira, segunda):
         return titulo_que_distingue_a_vaga(primeira)
-    return descricoes_inteiras_semelhantes(primeira, segunda)
+    return False
 
 
 def mesma_empresa_ou_sem_nome(primeira: Vaga, segunda: Vaga) -> bool:
