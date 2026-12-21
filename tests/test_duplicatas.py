@@ -791,3 +791,49 @@ def test_trecho_contido_em_outro_trecho_da_jooble_de_outra_empresa_continua():
     )
 
     assert remover_republicacoes_de([trecho], [outro_trecho]) == [trecho]
+
+
+@pytest.mark.parametrize(
+    ("titulo", "titulo_sem_letras_acentuadas"),
+    [
+        ("Estagio em Engenharia (Inovação & IA)", "Estagio em Engenharia (Inovao & IA)"),
+        ("Estágio em Engenharia de Produção", "Estgio em Engenharia de Produo"),
+    ],
+)
+def test_titulo_que_perdeu_as_letras_acentuadas_e_a_mesma_vaga(
+    titulo: str, titulo_sem_letras_acentuadas: str
+):
+    completa = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL,
+        titulo=titulo,
+        empresa="GE Vernova",
+    )
+    sem_acentos = vaga_da_caterpillar(
+        "**Job Description Summary** "
+        + CORPO_DA_VAGA_DE_ADOCAO_DIGITAL
+        + " "
+        + TEXTO_INSTITUCIONAL,
+        titulo=titulo_sem_letras_acentuadas,
+        empresa="GE Vernova",
+        numero=2,
+    )
+
+    assert remover_duplicatas([completa, sem_acentos]) == [sem_acentos]
+    assert remover_duplicatas([sem_acentos, completa]) == [sem_acentos]
+    assert remover_republicacoes_de([completa], [sem_acentos]) == []
+    assert remover_republicacoes_de([sem_acentos], [completa]) == []
+
+
+def test_titulo_sem_letras_acentuadas_ainda_exige_a_mesma_cidade():
+    em_sao_paulo = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL, titulo="Estagio em Engenharia (Inovação & IA)"
+    )
+    em_piracicaba = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL,
+        titulo="Estagio em Engenharia (Inovao & IA)",
+        numero=2,
+        localizacao="Piracicaba, Estado de São Paulo",
+    )
+
+    assert remover_republicacoes_de([em_piracicaba], [em_sao_paulo]) == [em_piracicaba]
+    assert remover_duplicatas([em_sao_paulo, em_piracicaba]) == [em_sao_paulo, em_piracicaba]

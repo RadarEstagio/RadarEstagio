@@ -31,9 +31,22 @@ def chave_de_duplicata(vaga: Vaga) -> tuple[str, str, Municipio, str]:
 
 
 def chave_de_anuncio(vaga: Vaga) -> tuple[str, Municipio]:
-    titulo = PADRAO_SUFIXO_DE_AGREGADOR.sub("", normalizar(vaga.titulo))
-    titulo = PADRAO_SUFIXO_DE_AGREGADOR.sub("", PADRAO_SUFIXO_DE_ESTADO.sub("", titulo))
-    return (limpar(titulo), identificar_municipio(vaga.localizacao))
+    return (limpar_titulo(vaga.titulo), identificar_municipio(vaga.localizacao))
+
+
+def chaves_de_anuncio(vaga: Vaga) -> set[tuple[str, Municipio]]:
+    titulo, municipio = chave_de_anuncio(vaga)
+    return {(titulo, municipio), (limpar_titulo(sem_letras_fora_do_ascii(vaga.titulo)), municipio)}
+
+
+def limpar_titulo(titulo: str) -> str:
+    sem_sufixos = PADRAO_SUFIXO_DE_AGREGADOR.sub("", normalizar(titulo))
+    sem_sufixos = PADRAO_SUFIXO_DE_ESTADO.sub("", sem_sufixos)
+    return limpar(PADRAO_SUFIXO_DE_AGREGADOR.sub("", sem_sufixos))
+
+
+def sem_letras_fora_do_ascii(texto: str) -> str:
+    return "".join(letra for letra in texto if letra.isascii() or not letra.isalpha())
 
 
 def limpar(texto: str) -> str:
@@ -179,13 +192,17 @@ def remover_republicacoes(vagas: list[Vaga]) -> list[Vaga]:
     escolhidas: list[Vaga] = []
     posicoes_por_anuncio: dict[tuple[str, Municipio], list[int]] = {}
     for vaga in vagas:
-        posicoes = posicoes_por_anuncio.setdefault(chave_de_anuncio(vaga), [])
+        chaves = chaves_de_anuncio(vaga)
+        posicoes = sorted(
+            {posicao for chave in chaves for posicao in posicoes_por_anuncio.get(chave, [])}
+        )
         repetida = next(
             (posicao for posicao in posicoes if mesma_vaga(escolhidas[posicao], vaga)),
             None,
         )
         if repetida is None:
-            posicoes.append(len(escolhidas))
+            for chave in chaves:
+                posicoes_por_anuncio.setdefault(chave, []).append(len(escolhidas))
             escolhidas.append(vaga)
         else:
             escolhidas[repetida] = mais_completa(escolhidas[repetida], vaga)
@@ -199,12 +216,14 @@ def remover_republicacoes_de(
 ) -> list[Vaga]:
     conhecidas_por_anuncio: dict[tuple[str, Municipio], list[Vaga]] = {}
     for conhecida in ja_conhecidas:
-        conhecidas_por_anuncio.setdefault(chave_de_anuncio(conhecida), []).append(conhecida)
+        for chave in chaves_de_anuncio(conhecida):
+            conhecidas_por_anuncio.setdefault(chave, []).append(conhecida)
     return [
         vaga
         for vaga in vagas
         if not any(
             e_republicacao(vaga, conhecida)
-            for conhecida in conhecidas_por_anuncio.get(chave_de_anuncio(vaga), [])
+            for chave in chaves_de_anuncio(vaga)
+            for conhecida in conhecidas_por_anuncio.get(chave, [])
         )
     ]
