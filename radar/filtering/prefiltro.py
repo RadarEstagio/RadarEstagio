@@ -62,7 +62,8 @@ DIGITOS_DE_UM_NUMERO_DE_ANOS = 4
 PALAVRAS_ANTES_DA_EXIGENCIA = 8
 PALAVRAS_DEPOIS_DA_EXIGENCIA = 4
 PADRAO_FIM_DA_ORACAO = re.compile(r"[.,;](?:\s|$)")
-PADRAO_PALAVRA_DO_NOME = re.compile(r"[a-z0-9]+")
+PADRAO_PALAVRA = re.compile(r"[a-z0-9]+")
+MINIMO_DE_PALAVRAS_ALEM_DO_TITULO = 10
 EMPRESAS_NAO_IDENTIFICADAS = frozenset(
     {
         "",
@@ -79,8 +80,20 @@ def nao_e_estagio(vaga: Vaga) -> bool:
 
 
 def empresa_nao_identificada(vaga: Vaga) -> bool:
-    nome = " ".join(PADRAO_PALAVRA_DO_NOME.findall(normalizar(vaga.empresa)))
+    nome = " ".join(palavras(vaga.empresa))
     return nome in EMPRESAS_NAO_IDENTIFICADAS
+
+
+def anuncio_sem_descricao(vaga: Vaga) -> bool:
+    palavras_do_titulo = set(palavras(vaga.titulo))
+    alem_do_titulo = [
+        palavra for palavra in palavras(vaga.descricao) if palavra not in palavras_do_titulo
+    ]
+    return len(alem_do_titulo) < MINIMO_DE_PALAVRAS_ALEM_DO_TITULO
+
+
+def palavras(texto: str) -> list[str]:
+    return PADRAO_PALAVRA.findall(normalizar(texto))
 
 
 def exige_senioridade(vaga: Vaga) -> bool:
@@ -194,6 +207,7 @@ def modalidade_incompativel(vaga: Vaga, perfil: Perfil) -> bool:
 MOTIVOS_DE_DESCARTE = (
     ("nao_e_estagio", lambda vaga, perfil: nao_e_estagio(vaga)),
     ("empresa_nao_identificada", lambda vaga, perfil: empresa_nao_identificada(vaga)),
+    ("anuncio_sem_descricao", lambda vaga, perfil: anuncio_sem_descricao(vaga)),
     ("exige_senioridade", lambda vaga, perfil: exige_senioridade(vaga)),
     ("exige_pos_graduacao", lambda vaga, perfil: exige_pos_graduacao(vaga)),
     ("exige_ensino_medio", lambda vaga, perfil: exige_ensino_medio(vaga)),

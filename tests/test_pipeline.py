@@ -38,6 +38,10 @@ AGORA_DE_TESTE = datetime(2026, 8, 26, 10, 23, tzinfo=UTC)
 URL_DE_RASTREIO = "https://projeto.supabase.co/functions/v1/ir"
 ID_USUARIO = UUID(int=1)
 ID_OUTRO_USUARIO = UUID(int=2)
+DESCRICAO_SEM_SINAL_DE_AREA = (
+    "Bolsa auxílio, vale transporte, seguro de vida e acompanhamento de um supervisor "
+    "durante todo o contrato."
+)
 ORIGEM_LIDA_NA_PAGINA_DA_ADZUNA = OrigemDoAnuncio(parceiro="SourceStack", id_do_parceiro="506674")
 
 
@@ -48,7 +52,7 @@ def vaga(numero: int, titulo: str = "Estágio Python", fonte: str = "adzuna") ->
         titulo=titulo,
         empresa=f"Empresa {numero}",
         localizacao="Rio de Janeiro",
-        descricao="descrição",
+        descricao=DESCRICAO_SEM_SINAL_DE_AREA,
         url=f"https://exemplo.com/vaga/{numero}",
         publicada_em=datetime(2026, 8, 25, tzinfo=UTC),
         modalidade=Modalidade.REMOTO,
@@ -2531,7 +2535,12 @@ class ExtratorQueDevolveTextoInvalido(ExtratorFalso):
 def test_texto_invalido_da_fonte_e_da_ia_nao_impede_gravar_extracao_e_envio():
     coletadas = [
         Vaga(**(vaga(1).model_dump() | {"titulo": "Estágio Python" + NUL})),
-        Vaga(**(vaga(2).model_dump() | {"descricao": "Python e Docker " + METADE_DE_EMOJI})),
+        Vaga(
+            **(
+                vaga(2).model_dump()
+                | {"descricao": f"Python e Docker no dia a dia, com bolsa e vale {METADE_DE_EMOJI}"}
+            )
+        ),
     ]
     repositorio = RepositorioQueRecusaTextoComoOPostgres([usuario()])
     notificador = NotificadorQueCodificaComoOHttpx()
@@ -2864,7 +2873,10 @@ def test_vaga_da_jooble_fica_atras_da_vaga_completa_de_nota_maior_que_a_trava():
 
 def test_mesmo_anuncio_nas_duas_fontes_sai_com_a_copia_da_adzuna_e_sem_a_trava_de_60():
     da_adzuna = vaga(1).model_copy(
-        update={"descricao": "Estágio em Python para apoiar o time de dados.", "modalidade": None}
+        update={
+            "descricao": "Estágio em Python para apoiar o time de dados nas rotinas de análise.",
+            "modalidade": None,
+        }
     )
     trecho_da_jooble = da_adzuna.model_copy(
         update={

@@ -482,7 +482,10 @@ def vagas_de_desenvolvimento_no_rio(quantidade: int) -> dict:
                     "display_name": "Rio de Janeiro, Rio de Janeiro",
                     "area": ["Brasil", "Sudeste", "Rio de Janeiro", "Rio de Janeiro"],
                 },
-                "description": "Estágio para estudantes de Ciência da Computação com Python.",
+                "description": (
+                    "Estágio para estudantes de Ciência da Computação com Python, "
+                    "apoiando o time nas rotinas de testes e documentação."
+                ),
                 "redirect_url": f"https://www.adzuna.com.br/details/{9100 + numero}",
                 "created": publicada,
             }
@@ -1095,7 +1098,10 @@ def vaga_da_jooble(numero: int, source: str) -> dict:
     return {
         "title": f"Estágio em Desenvolvimento de Software {numero}",
         "location": "Rio de Janeiro, RJ",
-        "snippet": "&nbsp;...Estágio para estudantes de Ciência da Computação com <b>Python</b>...",
+        "snippet": (
+            "&nbsp;...Estágio para estudantes de Ciência da Computação com <b>Python</b>, "
+            "apoiando o time nas rotinas de testes e documentação..."
+        ),
         "salary": "",
         "source": source,
         "type": "",

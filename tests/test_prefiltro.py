@@ -5,6 +5,7 @@ import pytest
 from radar.domain.areas import titulo_e_de_outra_area
 from radar.domain.models import Modalidade, Perfil, Vaga
 from radar.filtering.prefiltro import (
+    anuncio_sem_descricao,
     deve_descartar,
     exige_anos_de_experiencia,
     exige_ensino_medio,
@@ -21,10 +22,15 @@ from radar.filtering.prefiltro import (
     normalizar,
 )
 
+BENEFICIOS = "Bolsa auxílio, vale transporte e seguro de vida durante todo o estágio."
+
 
 def vaga(
     titulo: str = "Estágio em Desenvolvimento",
-    descricao: str = "Vaga de estágio para estudantes de tecnologia.",
+    descricao: str = (
+        "Vaga de estágio para estudantes de tecnologia, com bolsa auxílio, vale transporte, "
+        "vale refeição e seguro de vida."
+    ),
     localizacao: str = "Rio de Janeiro, Rio de Janeiro",
     modalidade: Modalidade | None = None,
     empresa: str = "Empresa Exemplo",
@@ -720,9 +726,11 @@ def test_filtrar_remove_apenas_vagas_com_motivo_de_descarte():
 
 
 def test_filtrar_para_perfil_remoto_remove_presencial_e_mantem_sem_modalidade():
-    remota = vaga(titulo="Estágio Dev", localizacao="Lisboa, Portugal", descricao="100% remoto.")
+    remota = vaga(
+        titulo="Estágio Dev", localizacao="Lisboa, Portugal", descricao=f"100% remoto. {BENEFICIOS}"
+    )
     sem_modalidade = vaga(titulo="Estágio Dev")
-    presencial = vaga(titulo="Estágio Dev", descricao="Trabalho presencial.")
+    presencial = vaga(titulo="Estágio Dev", descricao=f"Trabalho presencial. {BENEFICIOS}")
 
     resultado = filtrar([remota, sem_modalidade, presencial], perfil(modalidade=Modalidade.REMOTO))
 
@@ -1006,7 +1014,7 @@ def test_titulo_tecnico_ambiguo_ou_que_tambem_aceita_superior_continua(titulo: s
 def test_quem_faz_curso_tecnico_recebe_vaga_de_ensino_tecnico():
     anuncio = vaga(
         titulo="VAGA DE ESTÁGIO PARA ESTUDANTES DE ENSINO TÉCNICO EM ADMINISTRAÇÃO*",
-        descricao="Atendimento ao cliente e vendas.",
+        descricao=f"Atendimento ao cliente e vendas. {BENEFICIOS}",
     )
     tecnico = perfil(curso="Técnico em Administração", modalidade=Modalidade.PRESENCIAL)
 
@@ -1044,7 +1052,9 @@ def test_mencao_ao_curso_em_outra_frase_nao_conta_como_formacao():
 
 
 def test_mencao_ao_curso_na_frase_da_formacao_continua_valendo():
-    descricao = "Requisitos: cursando Administração, Marketing ou Economia. Desejável Excel."
+    descricao = (
+        f"Requisitos: cursando Administração, Marketing ou Economia. Desejável Excel. {BENEFICIOS}"
+    )
     assert menciona_o_curso(normalizar(descricao), "Marketing")
     assert not deve_descartar(
         vaga(titulo="Estagiário na Área de Gestão Financeira", descricao=descricao),
@@ -1096,10 +1106,10 @@ def test_remoto_mantem_vaga_de_outra_cidade_que_admite_remoto_e_qualquer_da_prop
 
 
 GRAFIAS_DE_TRABALHO_REMOTO = [
-    "Trabalho em home-office.",
-    "Modelo home - office, com encontros mensais na sede.",
-    "Regime de teletrabalho.",
-    "Contrato em tele-trabalho.",
+    f"Trabalho em home-office. {BENEFICIOS}",
+    f"Modelo home - office, com encontros mensais na sede. {BENEFICIOS}",
+    f"Regime de teletrabalho. {BENEFICIOS}",
+    f"Contrato em tele-trabalho. {BENEFICIOS}",
 ]
 
 
@@ -1135,9 +1145,9 @@ def test_presencial_com_dia_de_home_office_com_hifen_nao_e_incompativel_com_perf
 @pytest.mark.parametrize(
     "descricao",
     [
-        "Domínio do pacote Office. Atendimento em home care.",
-        "Conhecimento em Office 365; vaga para a sede.",
-        "Trabalho em equipe e boa comunicação.",
+        f"Domínio do pacote Office. Atendimento em home care. {BENEFICIOS}",
+        f"Conhecimento em Office 365; vaga para a sede. {BENEFICIOS}",
+        f"Trabalho em equipe e boa comunicação. {BENEFICIOS}",
     ],
 )
 def test_office_ou_home_soltos_nao_admitem_remoto_em_outra_cidade(descricao: str):
@@ -1168,8 +1178,8 @@ def test_pcd_e_quem_nao_informou_continuam_recebendo_vaga_exclusiva_para_pcd(res
 @pytest.mark.parametrize(
     "descricao",
     [
-        "Vaga afirmativa para mulheres, pessoas negras e PCD. Python e SQL.",
-        "Pessoas com deficiência são bem-vindas. Python e SQL.",
+        f"Vaga afirmativa para mulheres, pessoas negras e PCD. Python e SQL. {BENEFICIOS}",
+        f"Pessoas com deficiência são bem-vindas. Python e SQL. {BENEFICIOS}",
     ],
 )
 def test_quem_nao_e_pcd_continua_recebendo_vaga_afirmativa_ou_inclusiva(descricao):
@@ -1252,3 +1262,51 @@ def test_vaga_sem_empresa_identificada_e_descartada(empresa: str):
 )
 def test_empresa_com_nome_proprio_nao_e_descartada(empresa: str):
     assert motivo_do_descarte(vaga(empresa=empresa), perfil()) is None
+
+
+@pytest.mark.parametrize(
+    ("titulo", "descricao"),
+    [
+        ("Estágio Administrativo", "Estágio Administrativo -"),
+        ("Estágio em Informática", "Estágio em Informática -"),
+        (
+            "Estágio Técnico em Logística ou Administração",
+            "Estágio Técnico em Logística ou Administração -",
+        ),
+        ("Estágio de TI", "...Estágio de TI - TI"),
+        ("Estágio em Administração", ""),
+        ("Estágio em Administração", "Vaga de estágio em administração no centro."),
+    ],
+)
+def test_anuncio_cuja_descricao_so_repete_o_titulo_e_descartado(titulo: str, descricao: str):
+    da_vaga = vaga(titulo=titulo, descricao=descricao)
+    assert anuncio_sem_descricao(da_vaga)
+    assert motivo_do_descarte(da_vaga, perfil(curso="Administração")) == "anuncio_sem_descricao"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "descricao"),
+    [
+        (
+            "Estagiário Ciências Contábeis - Sem Experiência - (Escritório Contabilidade)",
+            "Estagiário Ciências Contábeis - Setor contabilidade, Entrega e saída de nota fiscal "
+            "Controle financeiro Cursando ciências contábeis CNVAGAS",
+        ),
+        (
+            "Estagiário de Tecnologia da Informação",
+            "Trabalhar com parte de infraestrutura de Ti. Análise de sistemas e suporte "
+            "tecnológico. Benefícios: Vale Transporte, Assistência Médica",
+        ),
+    ],
+)
+def test_descricao_curta_com_informacao_alem_do_titulo_continua(titulo: str, descricao: str):
+    assert not anuncio_sem_descricao(vaga(titulo=titulo, descricao=descricao))
+
+
+def test_vaga_sem_empresa_e_sem_descricao_conta_como_empresa_nao_identificada():
+    da_vaga = vaga(
+        titulo="Estágio em Administração",
+        descricao="Estágio em Administração -",
+        empresa="Empresa não informada",
+    )
+    assert motivo_do_descarte(da_vaga, perfil(curso="Administração")) == "empresa_nao_identificada"
