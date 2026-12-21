@@ -16,7 +16,7 @@ def vaga(numero: int, titulo: str, localizacao: str = "Rio de Janeiro, RJ") -> V
         titulo=titulo,
         empresa=f"Empresa {numero}",
         localizacao=localizacao,
-        descricao="Vaga para estudantes.",
+        descricao="Vaga para estudantes, com bolsa auxílio, vale transporte e seguro de vida.",
         url=f"https://exemplo.com/{numero}",
         publicada_em=datetime(2026, 9, 9, tzinfo=UTC),
         modalidade=Modalidade.PRESENCIAL,

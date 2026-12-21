@@ -241,6 +241,14 @@ Qualidade das recomendações:
   mais de aceitáveis ou melhores, contra 33% antes; a simulação de 01/12 deu 69%) e conferir no resumo das 07:23 a reextração
   pela troca de `VERSAO_DA_EXTRACAO` para `f9fd37a2` (e para `5e1a5d31` depois dos ajustes de 02/12 e
   `85f0805c` depois do prompt de 05/12).
+- **Ensino médio no título (21/12).** Título com "ensino médio" fora do começo ("RESTAURANTE VAMO -
+  ESTÁGIO ENSINO MÉDIO - ADMINISTRAÇÃO", enviada em 12/12 a um perfil de Administração) escapa de
+  `exige_ensino_medio`. Cortar todo título com "ensino médio" pegaria 7 vagas guardadas com
+  empresa, todas de estudante de ensino médio, mas uma é de técnico de nível médio e o curso do
+  perfil aceita técnico. Falta decidir se o corte poupa o perfil técnico, como
+  `exige_ensino_tecnico` já faz, e se título de docência ("estágio de licenciatura no ensino
+  médio") fica, porque nenhum caso desses está no banco
+  ([decisões do motor](decisoes-do-motor.md#pré-filtro-anúncio-sem-descrição-e-ensino-médio-21122026)).
 - **Reserva do dia vazio (01/12).** Resolveu o perfil de Administração de interesse estreito (de 0
   para vaga em 11 dos 13 dias na simulação), com 3 lixo em 19. Computação ficou sem reserva; as
   outras áreas (Direito, engenharias, saúde) têm reserva sem medição própria. Conferir na

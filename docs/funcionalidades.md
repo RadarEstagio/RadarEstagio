@@ -324,7 +324,8 @@ chega duas vezes.
 Regras de estágio, área do curso, localização e elegibilidade reduzem candidatos à IA. Vaga
 exclusiva para PCD sai para quem respondeu que não é PCD; vaga afirmativa para vários grupos fica.
 Vaga sem empresa identificada ("Empresa não informada", "Confidencial") sai para todos desde
-30/11/2026.
+30/11/2026, e o anúncio cuja descrição só repete o título, com menos de 10 palavras além dele,
+desde 21/12/2026.
 Vaga de título genérico fica para quem tem o curso citado com contexto de formação na descrição,
 inclusive depois de rótulo como "Cursos aceitos:" ou "Formação acadêmica:". Desde 10/12/2026
 o resumo de operação conta os descartes por motivo, por par de vaga e perfil, sem contar a vaga

@@ -2,7 +2,7 @@ import json
 import os
 import sys
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 TITULO_DO_DIARIO = "Radar diário"
@@ -10,10 +10,18 @@ FUSO_DE_BRASILIA = ZoneInfo("America/Sao_Paulo")
 EXECUCOES_CONSULTADAS = 30
 TIMEOUT_DA_CONSULTA_EM_SEGUNDOS = 30
 CONCLUSOES_SEM_FALHA = frozenset({"success", "skipped"})
+HORA_EM_QUE_O_DIARIO_DO_DIA_JA_TERMINOU = time(9, 0)
 
 
 def data_em_brasilia(instante: str) -> date:
     return datetime.fromisoformat(instante).astimezone(FUSO_DE_BRASILIA).date()
+
+
+def dia_a_conferir(agora: datetime) -> date:
+    agora_em_brasilia = agora.astimezone(FUSO_DE_BRASILIA)
+    if agora_em_brasilia.time() < HORA_EM_QUE_O_DIARIO_DO_DIA_JA_TERMINOU:
+        return agora_em_brasilia.date() - timedelta(days=1)
+    return agora_em_brasilia.date()
 
 
 def diarios_do_dia(execucoes: list[dict], dia: date) -> list[dict]:
@@ -75,7 +83,7 @@ def buscar_execucoes(repositorio: str, token: str) -> list[dict]:
 
 def main() -> int:
     execucoes = buscar_execucoes(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
-    em_ordem, situacao = conferir(execucoes, datetime.now(FUSO_DE_BRASILIA).date())
+    em_ordem, situacao = conferir(execucoes, dia_a_conferir(datetime.now(FUSO_DE_BRASILIA)))
     print(situacao)
     return 0 if em_ordem else 1
 

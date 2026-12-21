@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Conferir se o diário de hoje terminou bem
+      - name: Conferir se o diário do dia terminou bem
         id: conferencia
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -45,7 +45,7 @@ jobs:
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "parse_mode=HTML" \
-            --data-urlencode "text=🛠️ <b>Radar — o diário de hoje não terminou bem</b>
+            --data-urlencode "text=🛠️ <b>Radar — o diário não terminou bem</b>
           ${SITUACAO:-O vigia não conseguiu conferir; veja o log dele.}
           Rodar o diário: ${DIARIO_URL}
           Vigia: ${RUN_URL}"
