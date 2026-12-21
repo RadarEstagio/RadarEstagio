@@ -301,7 +301,9 @@ descrição mais longa. Empresa sem nome ("Empresa não informada", "Confidencia
 anúncio algum, então nesse caso a chave leva também a descrição; desde 30/11/2026 essa vaga sai
 no pré-filtro. Título igual sem o sufixo de estado (" - RJ") e mesma cidade, com a mesma empresa
 identificada, também é a mesma vaga quando um lado é trecho da Jooble ou curto demais para
-comparar a descrição. Não precisa de IA para isso — é a mesma vaga, a nota seria a mesma; o
+comparar a descrição; com qualquer empresa, quando o texto inteiro é parecido ou o trecho da
+Jooble está todo no anúncio, e o título sem as letras acentuadas também é comparado (21/12/2026).
+Não precisa de IA para isso — é a mesma vaga, a nota seria a mesma; o
 que muda é a informação que chega ao extrator.
 
 `Vaga.modalidade` é opcional: a Adzuna não a informa. O pré-filtro decide pelo campo quando

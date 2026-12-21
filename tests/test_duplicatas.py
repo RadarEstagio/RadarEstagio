@@ -688,10 +688,11 @@ def test_copia_da_mesma_vaga_com_prefixo_na_descricao_e_a_mesma_vaga():
     assert remover_republicacoes_de([com_prefixo], [sem_prefixo]) == []
 
 
-def test_mesma_empresa_e_titulo_com_so_o_texto_institucional_em_comum_continua():
+@pytest.mark.parametrize("empresa", ["Caterpillar, Inc.", "BuscarVagas"])
+def test_mesmo_titulo_com_so_o_texto_institucional_em_comum_continua(empresa: str):
     adocao_digital = vaga_da_caterpillar(
         PREFIXO_DA_ADZUNA + " " + CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL,
-        empresa="Caterpillar, Inc.",
+        empresa=empresa,
     )
     controladoria = vaga_da_caterpillar(
         CORPO_DA_VAGA_DE_CONTROLADORIA + " " + TEXTO_INSTITUCIONAL, numero=2
@@ -713,15 +714,126 @@ def test_copia_com_prefixo_em_outra_cidade_continua():
     assert remover_republicacoes_de([em_piracicaba], [em_sao_paulo]) == [em_piracicaba]
 
 
-def test_copia_com_prefixo_de_outra_empresa_continua():
-    da_caterpillar = vaga_da_caterpillar(
-        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL
+@pytest.mark.parametrize(
+    ("empresa", "outro_nome"), [("Caterpillar", "BuscarVagas"), ("RH10", "Rh dez")]
+)
+def test_copia_com_prefixo_e_outro_nome_de_empresa_e_a_mesma_vaga(empresa: str, outro_nome: str):
+    sem_prefixo = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL, empresa=empresa
     )
-    de_agencia = vaga_da_caterpillar(
+    com_prefixo = vaga_da_caterpillar(
         PREFIXO_DA_ADZUNA + " " + CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL,
-        empresa="BuscarVagas",
+        empresa=outro_nome,
         numero=2,
     )
 
-    assert remover_duplicatas([da_caterpillar, de_agencia]) == [da_caterpillar, de_agencia]
-    assert not republicacao_da_mesma_empresa(da_caterpillar, de_agencia)
+    assert not descricoes_semelhantes(sem_prefixo, com_prefixo)
+    assert remover_duplicatas([sem_prefixo, com_prefixo]) == [com_prefixo]
+    assert remover_republicacoes_de([sem_prefixo], [com_prefixo]) == []
+    assert remover_republicacoes_de([com_prefixo], [sem_prefixo]) == []
+    assert not republicacao_da_mesma_empresa(sem_prefixo, com_prefixo)
+
+
+TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL = (
+    "...acompanhar indicadores de uso das plataformas, preparar treinamentos para "
+    "revendedores, mapear dúvidas recorrentes dos usuários, consolidar relatórios mensais em "
+    "Power BI e propor melhorias na jornada dos clientes. Requisitos: cursar Engenharia..."
+)
+
+
+def anuncio_e_trecho(
+    trecho: str = TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL, fonte_do_trecho: str = "jooble"
+) -> tuple[Vaga, Vaga]:
+    titulo = "Estágio em TI - Rio de Janeiro (Híbrido)"
+    anuncio = vaga(
+        titulo, "Seja PASA", descricao=CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL
+    )
+    copia = vaga(titulo, "Saúde PASA", fonte=fonte_do_trecho, descricao=trecho, numero=2)
+    return anuncio, copia
+
+
+def test_trecho_da_jooble_contido_no_anuncio_com_outro_nome_de_empresa_e_a_mesma_vaga():
+    anuncio, trecho = anuncio_e_trecho()
+
+    assert not descricoes_semelhantes(anuncio, trecho)
+    assert remover_duplicatas([trecho, anuncio]) == [anuncio]
+    assert remover_duplicatas([anuncio, trecho]) == [anuncio]
+    assert remover_republicacoes_de([trecho], [anuncio]) == []
+    assert remover_republicacoes_de([anuncio], [trecho]) == []
+
+
+def test_trecho_da_jooble_com_palavra_que_o_anuncio_nao_tem_continua():
+    anuncio, trecho = anuncio_e_trecho(
+        TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL.replace("revendedores", "distribuidores")
+    )
+
+    assert remover_republicacoes_de([trecho], [anuncio]) == [trecho]
+    assert remover_duplicatas([trecho, anuncio]) == [trecho, anuncio]
+
+
+def test_trecho_da_jooble_curto_demais_contido_no_anuncio_de_outra_empresa_continua():
+    anuncio, trecho = anuncio_e_trecho(
+        "...preparar treinamentos para revendedores, mapear dúvidas..."
+    )
+
+    assert remover_republicacoes_de([trecho], [anuncio]) == [trecho]
+
+
+def test_trecho_contido_em_outro_trecho_da_jooble_de_outra_empresa_continua():
+    _, trecho = anuncio_e_trecho()
+    outro_trecho = vaga(
+        trecho.titulo,
+        "Seja PASA",
+        fonte="jooble",
+        descricao=TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL.replace("...", " ")
+        + " Benefícios: bolsa auxílio, refeitório, transporte fretado e assistência médica...",
+        numero=3,
+    )
+
+    assert remover_republicacoes_de([trecho], [outro_trecho]) == [trecho]
+
+
+@pytest.mark.parametrize(
+    ("titulo", "titulo_sem_letras_acentuadas"),
+    [
+        ("Estagio em Engenharia (Inovação & IA)", "Estagio em Engenharia (Inovao & IA)"),
+        ("Estágio em Engenharia de Produção", "Estgio em Engenharia de Produo"),
+    ],
+)
+def test_titulo_que_perdeu_as_letras_acentuadas_e_a_mesma_vaga(
+    titulo: str, titulo_sem_letras_acentuadas: str
+):
+    completa = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL,
+        titulo=titulo,
+        empresa="GE Vernova",
+    )
+    sem_acentos = vaga_da_caterpillar(
+        "**Job Description Summary** "
+        + CORPO_DA_VAGA_DE_ADOCAO_DIGITAL
+        + " "
+        + TEXTO_INSTITUCIONAL,
+        titulo=titulo_sem_letras_acentuadas,
+        empresa="GE Vernova",
+        numero=2,
+    )
+
+    assert remover_duplicatas([completa, sem_acentos]) == [sem_acentos]
+    assert remover_duplicatas([sem_acentos, completa]) == [sem_acentos]
+    assert remover_republicacoes_de([completa], [sem_acentos]) == []
+    assert remover_republicacoes_de([sem_acentos], [completa]) == []
+
+
+def test_titulo_sem_letras_acentuadas_ainda_exige_a_mesma_cidade():
+    em_sao_paulo = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL, titulo="Estagio em Engenharia (Inovação & IA)"
+    )
+    em_piracicaba = vaga_da_caterpillar(
+        CORPO_DA_VAGA_DE_ADOCAO_DIGITAL,
+        titulo="Estagio em Engenharia (Inovao & IA)",
+        numero=2,
+        localizacao="Piracicaba, Estado de São Paulo",
+    )
+
+    assert remover_republicacoes_de([em_piracicaba], [em_sao_paulo]) == [em_piracicaba]
+    assert remover_duplicatas([em_sao_paulo, em_piracicaba]) == [em_sao_paulo, em_piracicaba]
