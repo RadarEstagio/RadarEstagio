@@ -732,3 +732,62 @@ def test_copia_com_prefixo_e_outro_nome_de_empresa_e_a_mesma_vaga(empresa: str, 
     assert remover_republicacoes_de([sem_prefixo], [com_prefixo]) == []
     assert remover_republicacoes_de([com_prefixo], [sem_prefixo]) == []
     assert not republicacao_da_mesma_empresa(sem_prefixo, com_prefixo)
+
+
+TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL = (
+    "...acompanhar indicadores de uso das plataformas, preparar treinamentos para "
+    "revendedores, mapear dúvidas recorrentes dos usuários, consolidar relatórios mensais em "
+    "Power BI e propor melhorias na jornada dos clientes. Requisitos: cursar Engenharia..."
+)
+
+
+def anuncio_e_trecho(
+    trecho: str = TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL, fonte_do_trecho: str = "jooble"
+) -> tuple[Vaga, Vaga]:
+    titulo = "Estágio em TI - Rio de Janeiro (Híbrido)"
+    anuncio = vaga(
+        titulo, "Seja PASA", descricao=CORPO_DA_VAGA_DE_ADOCAO_DIGITAL + " " + TEXTO_INSTITUCIONAL
+    )
+    copia = vaga(titulo, "Saúde PASA", fonte=fonte_do_trecho, descricao=trecho, numero=2)
+    return anuncio, copia
+
+
+def test_trecho_da_jooble_contido_no_anuncio_com_outro_nome_de_empresa_e_a_mesma_vaga():
+    anuncio, trecho = anuncio_e_trecho()
+
+    assert not descricoes_semelhantes(anuncio, trecho)
+    assert remover_duplicatas([trecho, anuncio]) == [anuncio]
+    assert remover_duplicatas([anuncio, trecho]) == [anuncio]
+    assert remover_republicacoes_de([trecho], [anuncio]) == []
+    assert remover_republicacoes_de([anuncio], [trecho]) == []
+
+
+def test_trecho_da_jooble_com_palavra_que_o_anuncio_nao_tem_continua():
+    anuncio, trecho = anuncio_e_trecho(
+        TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL.replace("revendedores", "distribuidores")
+    )
+
+    assert remover_republicacoes_de([trecho], [anuncio]) == [trecho]
+    assert remover_duplicatas([trecho, anuncio]) == [trecho, anuncio]
+
+
+def test_trecho_da_jooble_curto_demais_contido_no_anuncio_de_outra_empresa_continua():
+    anuncio, trecho = anuncio_e_trecho(
+        "...preparar treinamentos para revendedores, mapear dúvidas..."
+    )
+
+    assert remover_republicacoes_de([trecho], [anuncio]) == [trecho]
+
+
+def test_trecho_contido_em_outro_trecho_da_jooble_de_outra_empresa_continua():
+    _, trecho = anuncio_e_trecho()
+    outro_trecho = vaga(
+        trecho.titulo,
+        "Seja PASA",
+        fonte="jooble",
+        descricao=TRECHO_DO_ANUNCIO_DE_ADOCAO_DIGITAL.replace("...", " ")
+        + " Benefícios: bolsa auxílio, refeitório, transporte fretado e assistência médica...",
+        numero=3,
+    )
+
+    assert remover_republicacoes_de([trecho], [outro_trecho]) == [trecho]

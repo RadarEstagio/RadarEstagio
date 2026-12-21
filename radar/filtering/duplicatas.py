@@ -20,6 +20,8 @@ SEMELHANCA_MINIMA_ENTRE_DESCRICOES = 0.8
 MINIMO_DE_PALAVRAS_PARA_COMPARAR = 20
 PALAVRAS_COMPARADAS_DA_DESCRICAO = 40
 FONTES_QUE_SO_ENTREGAM_TRECHO = frozenset({"jooble"})
+PADRAO_RETICENCIAS = re.compile(r"\.\.\.|…")
+COBERTURA_MINIMA_DO_TRECHO = 1.0
 
 
 def chave_de_duplicata(vaga: Vaga) -> tuple[str, str, Municipio, str]:
@@ -91,8 +93,34 @@ def titulo_que_distingue_a_vaga(vaga: Vaga) -> bool:
     return len(palavras) >= MINIMO_DE_PALAVRAS_QUE_DISTINGUEM_O_TITULO
 
 
+def trecho_e_anuncio(primeira: Vaga, segunda: Vaga) -> tuple[Vaga, Vaga] | None:
+    so_entrega_trecho = (
+        primeira.fonte in FONTES_QUE_SO_ENTREGAM_TRECHO,
+        segunda.fonte in FONTES_QUE_SO_ENTREGAM_TRECHO,
+    )
+    if so_entrega_trecho == (True, False):
+        return primeira, segunda
+    if so_entrega_trecho == (False, True):
+        return segunda, primeira
+    return None
+
+
+def trecho_contido_no_anuncio(primeira: Vaga, segunda: Vaga) -> bool:
+    par = trecho_e_anuncio(primeira, segunda)
+    if par is None:
+        return False
+    trecho, anuncio = par
+    palavras = palavras_do_texto_inteiro(PADRAO_RETICENCIAS.sub(" ", trecho.descricao))
+    if len(palavras) < MINIMO_DE_PALAVRAS_PARA_COMPARAR:
+        return False
+    contidas = palavras & palavras_do_texto_inteiro(anuncio.descricao)
+    return len(contidas) / len(palavras) >= COBERTURA_MINIMA_DO_TRECHO
+
+
 def mesma_vaga(primeira: Vaga, segunda: Vaga) -> bool:
     if descricoes_semelhantes(primeira, segunda):
+        return True
+    if trecho_contido_no_anuncio(primeira, segunda):
         return True
     if descricoes_inteiras_semelhantes(primeira, segunda):
         return True
