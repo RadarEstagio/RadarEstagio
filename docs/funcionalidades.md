@@ -309,9 +309,13 @@ Une duplicatas e filtra republicações, incluindo histórico recente do usuári
 confidencial, exige também a mesma descrição. "C#", "C++" e "C" são títulos diferentes. O sufixo de
 estado no fim do título (" - RJ") não separa a vaga, e o trecho da Jooble ou o anúncio com menos de
 20 palavras, com o mesmo título, cidade e empresa, é a mesma vaga da Adzuna ou de um envio anterior,
-desde que o título tenha ao menos duas palavras além de "estágio" e preposições (30/11/2026). Agência com nome
+desde que o título tenha ao menos duas palavras além de "estágio" e preposições (30/11/2026). Com o
+mesmo título e cidade, outro nome de empresa não separa a vaga quando o texto inteiro é 80% igual
+ou o trecho da Jooble está todo no anúncio da outra fonte, e o título que a fonte trouxe sem as
+letras acentuadas é comparado com o original (21/12/2026). Agência com nome
 que anuncia vagas de clientes com o mesmo título ainda pode juntar vagas distintas, e agência que
-republica com o próprio nome a vaga de outra empresa ainda chega duas vezes.
+republica com o próprio nome a vaga de outra empresa com outro título ou texto reescrito ainda
+chega duas vezes.
 
 **Código de referência:** `radar/filtering/duplicatas.py`.
 

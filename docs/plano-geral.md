@@ -266,7 +266,11 @@ Qualidade das recomendações:
   desconhecido ficam sem a regra, e o período do cadastro não avança com o tempo, então a
   estimativa envelhece com o perfil.
 - **Republicação por agência com outro nome** (Grupo Capacitare com Valia e EDF, Hire Now com
-  BAT) e com outro título ainda chega duas vezes.
+  BAT) e com outro título ainda chega duas vezes. Com o mesmo título e cidade, outro nome de
+  empresa deixou de separar em 21/12 quando o texto inteiro bate ou o trecho da Jooble está todo no
+  anúncio; seguem de fora dois trechos diferentes da Jooble (Valia com Grupo Capacitare), trecho
+  só em parte no anúncio (Leve Mobilidade com Cocari) e texto reescrito
+  ([decisões do motor](decisoes-do-motor.md#mesma-vaga-com-nome-de-empresa-diferente-21122026)).
 - **Vaga que não declara habilidades.** Com cobertura neutra, a nota máxima fica perto de 64 a 66
   e, com experiência desejável, de 56 a 59: passa na nota mínima 55 (01/12), mas não teria passado
   na de 60. Medir na avaliação depois do merge se essas vagas são boas.

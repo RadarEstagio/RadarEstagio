@@ -2393,3 +2393,80 @@ Não corrigido de propósito: os pesos da nota. A regra de não recalibrar sem `
 real continua valendo. Perfil sem habilidade cadastrada recebia nota alta sem nada distinguir
 compatibilidade observada de informação ausente; a resposta foi um aviso na mensagem
 ("Nota calculada sem habilidades no seu perfil"), não um peso novo.
+
+## Mesma vaga com nome de empresa diferente (21/12/2026)
+
+De 06 a 21/12 a mesma vaga chegou duas vezes à mesma pessoa em quatro anúncios, e
+`mesma_vaga` (`filtering/duplicatas.py`) não os unia por três motivos:
+- **PASA e Petros**: a Jooble trouxe "Saúde PASA" e "Oportunidades Petros", a Adzuna "Seja PASA"
+  e "Petros", com o mesmo título e cidade. O trecho da Jooble é do meio do anúncio, então fica
+  longe nas 40 primeiras palavras e no texto inteiro (0,13 e 0,20), e a regra do trecho
+  ([30/11](#limpeza-pela-avaliação-dos-envios-30112026)) só valia com o mesmo nome de empresa.
+- **RH10 e "Rh dez"**: duas cópias da Adzuna, uma com o prefixo "Área e especialização
+  profissional: ...". O texto inteiro dá 0,83, mas a comparação dele
+  ([05/12](#mesma-vaga-com-prefixo-na-descrição-05122026)) só valia com o mesmo nome.
+- **GE Vernova, 21/12, na mesma mensagem**: a Adzuna trouxe "Estagio em Engenharia (Inovação &
+  IA)" e outra cópia com "Inovao", sem as letras acentuadas. Os títulos caíam em chaves de anúncio
+  diferentes e as duas cópias nunca eram comparadas, embora o texto dê 0,88.
+
+Três mudanças, todas dentro do mesmo título e cidade, como antes:
+- **Texto inteiro semelhante vale entre empresas.** O 0,8 do vocabulário da descrição inteira
+  (`descricoes_inteiras_semelhantes`) passa a valer como as 40 primeiras palavras, sem conferir a
+  empresa. A ressalva de 05/12, de que a empresa diferente e a agência que repete o texto do
+  cliente não mudavam, deixa de valer: unir o mesmo anúncio sob outro nome é o motivo de
+  `remover_republicacoes` existir.
+- **Trecho da Jooble contido no anúncio de outra fonte** (`trecho_contido_no_anuncio`). Quando só
+  um dos dois só entrega trecho (`FONTES_QUE_SO_ENTREGAM_TRECHO`), é a mesma vaga se o trecho, sem
+  as reticências, tiver ao menos 20 palavras distintas e todas estiverem no texto do outro
+  (`COBERTURA_MINIMA_DO_TRECHO`, 1,0), qualquer que seja a empresa e sem exigir título que
+  distinga. Dois trechos da Jooble não se comparam assim.
+- **Segunda chave para o título que perdeu letras acentuadas** (`chaves_de_anuncio`). A vaga é
+  comparada também com quem tem o título sem as letras fora do ASCII ("Inovação" vira "Inovao"),
+  em `remover_republicacoes` e `remover_republicacoes_de`. A chave principal fica, para
+  "Estagio" e "Estágio" seguirem juntos; a chave de duplicata e
+  `republicacao_da_mesma_empresa` não mudam, mas "Vaga encerrada" passa a olhar a segunda chave.
+
+**Por que a cobertura é 1,0.** Na faixa de 0,9 a 0,99 os pares eram a mesma vaga (Cavalcante Ramos
+com "6 período" e "6º período", Isaias Santos com "(EB)" e "(BK)", Celeo, Roche, Caderno Nacional
+com "Detalhes da vaga"), mas o de 0,93, em Olaria, é um trecho feito só do cabeçalho da plataforma
+("Local de trabalho", "Regime de contratação", "Jornada"), que não diz qual vaga é. Abaixo de 0,9
+vêm a Fundação Mudes, agência com vagas de clientes diferentes sob o mesmo título (0,88 e 0,84), e
+o Summit Inc., que republica vagas de outras empresas (0,85 a 0,72). **Por que só com o mesmo
+título.** Sem olhar o título, a cobertura 1,0 uniu vagas diferentes da mesma empresa cujo trecho
+caiu no texto institucional: Azzas 2154 "Planejamento" com "Ciência de Dados", WPP Media
+"Administrativa" com "BI" e GSK "Marketing, 2027" com "Marketing Imuno Respiratório, 2026".
+
+Medido nas 4.236 vagas coletadas desde 15/10, com o banco só para leitura, comparando o código do
+`main` com o novo em todos os 22.911 pares que dividem uma chave de anúncio. Pares novos: 11 pelo
+texto inteiro, 48 pelo trecho e 2 pela segunda chave, todos lidos, todos a mesma vaga, e nenhum
+par que antes se unia se separa.
+- Texto inteiro: RH10 com "Rh dez" (2 pares, 0,83), El Misti Hostels com F&B Hospedagens
+  (0,82, o mesmo anúncio do El Misti com o prefixo da plataforma) e 8 de empresa sem nome com o
+  mesmo título, o mesmo texto em outra ordem ou com uma linha trocada: "Escola de Idiomas" (5,
+  0,92), "Estágio: Administrativa" (0,92), "Estágio: Informática" (1,0) e "Estágio: Tecnologia
+  da Informação" (0,93).
+- Trecho: PASA, Petros, GE Vernova com "AL7904 Grid Solutions" (unidade da GE Vernova), WPP Media
+  com "wppmedia" (3) e MSA Recursos Humanos com "MSA Consultoria em RH" (2), além de 40 pares da
+  mesma empresa cujo título não distingue a vaga e por isso ficavam de fora desde 30/11:
+  Andralamar "Estagiário" (10), Cocari "Estágio Administração" (8), Alest "Estagio em
+  Desenvolvimento" (12, dois trechos), Cavalcante Ramos "Estagiário de Direito" (6), ClarkeModet
+  (2), Goncalves e Bruxellas (1) e Redentor Contabilidade (1).
+- Segunda chave: as duas cópias da GE Vernova e a de "Inovao" com o trecho da Grid Solutions.
+
+Envios repetidos que teriam sido evitados desde 15/10: 13, para 5 perfis, comparando cada envio
+com os da mesma pessoa nos 30 dias anteriores: 4 pelo texto inteiro ("Escola de Idiomas" 2, "Rh
+dez", "Estágio: Tecnologia da Informação"), 8 pelo trecho (PASA 2, Petros 2, Cocari, MSA,
+Goncalves e Bruxellas, Alest) e 1 pela segunda chave (GE Vernova). Na deduplicação de cada dia de
+coleta só 21/12 muda, de 9 para 7 vagas (as três cópias da GE Vernova viram uma); no conjunto
+inteiro, de 2.679 para 2.668. Não há vaga encerrada na janela de hoje, então o efeito em "Vaga
+encerrada" não foi medido nos dados.
+
+Limites. Seguem separados os casos de fora: Leve Mobilidade (Jooble) com Cocari, mesmo título e
+77% do trecho no anúncio; Valia com Grupo Capacitare, dois trechos da Jooble diferentes (0,31); e
+a Andralamar que reescreveu o texto (0,46). Trecho só de cabeçalho da plataforma ou de texto
+institucional, inteiro contido no anúncio de outra vaga com o mesmo título e cidade, une as duas
+(não apareceu nos dados com o mesmo título); o mesmo vale para agência que anuncia vagas de
+clientes diferentes com o mesmo título e 80% do vocabulário igual. Palavra cortada pela Jooble
+na borda do trecho derrubaria a cobertura abaixo de 1,0; nos pares de 0,7 a 0,99 nenhuma palavra
+que faltava era pedaço da borda. Para reverter, cada regra é um commit próprio em
+`filtering/duplicatas.py`.
