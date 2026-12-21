@@ -20,6 +20,7 @@ das revisões de 08 a 10/09, e a regra que cada uma deixou já vale nas seções
   - [Áreas: uma fonte só para curso, vaga, banco e site](#áreas-uma-fonte-só-para-curso-vaga-banco-e-site-08092026)
   - [Qualidade da mensagem e do pré-filtro](#qualidade-da-mensagem-e-do-pré-filtro)
   - [Correções da revisão de expansão](#correções-da-revisão-de-expansão-08092026)
+  - [Pré-filtro: anúncio sem descrição e ensino médio](#pré-filtro-anúncio-sem-descrição-e-ensino-médio-21122026)
 - **Extração**
   - [A extração não é repetida por usuário](#a-extração-não-é-repetida-por-usuário-03092026)
   - [A extração tem prazo](#a-extração-tem-prazo-11092026)
@@ -2393,3 +2394,61 @@ Não corrigido de propósito: os pesos da nota. A regra de não recalibrar sem `
 real continua valendo. Perfil sem habilidade cadastrada recebia nota alta sem nada distinguir
 compatibilidade observada de informação ausente; a resposta foi um aviso na mensagem
 ("Nota calculada sem habilidades no seu perfil"), não um peso novo.
+
+## Pré-filtro: anúncio sem descrição e ensino médio (21/12/2026)
+
+**Anúncio sem descrição.** De 06 a 20/12, seis anúncios do Caderno Nacional, todos da Jooble,
+foram enviados com a descrição igual ao título seguido de hífen ("Estágio Administrativo -",
+"Estágio em Informática -"; vagas 21178, 21552, 21766, 21770, 22105 e 22231), com notas de 56 a
+60. Sem informação nenhuma, a nota vem só dos fatores que não dependem de habilidade e passa do
+corte de 55; a avaliação de 30/11 já tinha julgado lixo os dois anúncios vazios do Caderno
+Nacional que a simulação deixava passar. O pré-filtro passou a descartar, com o motivo
+`anuncio_sem_descricao` (`filtering/prefiltro.py`), a vaga com menos de
+`MINIMO_DE_PALAVRAS_ALEM_DO_TITULO` (10) palavras na descrição que não estão no título. As
+palavras são as de `normalizar`, sem pontuação, e a repetida conta de novo. O motivo vem logo
+depois de `empresa_nao_identificada`, então a vaga sem empresa e sem texto continua contada como
+empresa não identificada no resumo de operação, que soma o motivo novo sem mudança nenhuma.
+
+Medido no banco, só leitura, com o código desta regra:
+
+- **Vagas guardadas:** a regra pega 56 de 7.303. São 46 de "Empresa não informada", que já saem
+  desde 30/11, e 10 do Caderno Nacional (19674, 20093, 21178, 21552, 21642, 21766, 21770, 22105,
+  22231 e 22600), todas com zero palavra além do título. Desde 16/11 são 16, as mesmas 10 e 6 sem
+  empresa.
+- **Envios:** 23 dos 2.478 sairiam. São 15 de "Empresa não informada", todos de outubro e
+  novembro, antes do corte por empresa, e 8 do Caderno Nacional: as seis de dezembro e duas de
+  novembro (19674 em 21/11, com 54, e 20093 em 25/11, com 59).
+- **Margem:** entre 1 e 9 palavras além do título só há vaga de "Empresa não informada", com uma
+  lista curta de atividades ("Controle financeiro - Controle de projetos de energia - Controle
+  Administrativo"). A primeira vaga com empresa identificada acima de zero tem 11 palavras e fica
+  (5120, Caderno Nacional, ciências contábeis: "Setor contabilidade, Entrega e saída de nota
+  fiscal…"); a seguinte tem 13. Nenhuma vaga com conteúdo próprio sai.
+
+Limites: o pré-filtro roda antes do enriquecimento, então conta sobre o trecho que a fonte
+entrega (até 500 caracteres na Adzuna), enquanto a medição usou a descrição guardada, que pode
+ser a completa; um trecho que repetisse o título e deixasse o resto para depois dos 500
+caracteres sairia, e nenhum caso assim aparece no banco. A margem para o lado de cortar é de uma
+palavra: um anúncio de 10 palavras sem curso nem requisito passa.
+
+**Ensino médio no título: medido, não implementado.** A vaga 22004, "RESTAURANTE VAMO - ESTÁGIO
+ENSINO MÉDIO - ADMINISTRAÇÃO" (CIEE), foi enviada em 12/12 a um perfil de Administração. A regra
+`exige_ensino_medio` só reconhece "estágio" no começo do título ou "estudantes, alunos ou para
+(de) ensino médio", e aqui a empresa vem antes. Cortar todo título com "ensino médio", com a
+exceção de quem também cita nível superior, pegaria 26 vagas guardadas que a regra atual deixa:
+19 de "Empresa não informada", que já saem, e 7 com empresa, todas de estudante de ensino médio
+(5825 e 12240 da CIDE, "Estagiário na Área de Ensino Médio"; 11252 da CIEE, 1º e 2º ano, enviada
+em 19/10; 22004 e 22225 do Restaurante Vamo; e 22599 da Câmara Municipal de São Paulo, "Ensino
+Médio Técnico Eletrônica, Informática ou Similares"). A regra não entrou porque o curso do perfil
+é texto livre e o motor aceita perfil de curso técnico ("Técnico em Administração" é reconhecido
+e `exige_ensino_tecnico` o poupa); a 22599 é de técnico de nível médio e sairia para ele. A
+pendência está no [plano geral](plano-geral.md).
+
+**Nível técnico e estágio técnico: medido, sem regra.** "Nível técnico" no título aparece em 4
+vagas, nenhuma enviada: duas da Origem Energia e uma da Sotreq, só para técnico, e uma da AMLabs
+aberta a técnico em contabilidade e a quem estuda desenvolvimento de sistemas ou TI, sem dizer o
+nível. "Estágio técnico" aparece em 75, 11 delas enviadas. A maioria é
+de curso técnico (Margus, Super Estágios, MUDES, Metrô Rio), mas há vagas boas para graduação:
+Ecolab (P&D, 1º ano de tecnólogo em química), CEBDS (ensino superior em agronomia, biologia e
+engenharias), NTI (engenharia civil ou técnico em edificações) e GlobalTera (suporte de TI, sem
+nível no anúncio, com 5 envios de 4 cópias). Cortar pelo título tiraria essas; a vaga só de técnico
+segue com o teto de 35 que os `cursos_aceitos` dão a quem não é técnico.
