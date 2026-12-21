@@ -333,6 +333,19 @@ atividade, e o cron-job.org continuaria disparando sem vigia; reative em Actions
 parar. Motivo: em 21/10/2026 o cron-job.org deu timeout no disparo, nenhum run nasceu e o
 único aviso foi o e-mail dele na caixa pessoal de quem tem a conta.
 
+O dia conferido depende da hora em que o vigia roda (21/12/2026). O `schedule` do Actions atrasou
+o vigia de 5 a 18 horas, e de 11/12 a 16/12 ele só rodou na madrugada do dia seguinte (em 16/12, às
+02:55 de Brasília), antes do disparo das 07:23. Conferindo o dia corrente, não achava run e avisava
+"nenhum run do diário foi criado; o disparo do cron-job.org não chegou ao GitHub", embora o diário
+tivesse rodado bem às 07:23 e às 07:58 em todos esses dias: seis falsos alarmes seguidos. Regra
+nova: rodando a partir das 09:00 de Brasília, o vigia confere o dia corrente; antes das 09:00,
+confere o dia anterior (`dia_a_conferir` em `scripts/vigiar_radar_diario.py`). As 09:00 ficam
+depois do segundo disparo e do teto de 30 minutos dele. O vigia continua no `schedule`, e não no
+cron-job.org, porque existe para pegar falha do cron-job.org. Custo conhecido: com atraso grande,
+o aviso de uma falha real chega horas depois, e o diário do dia em que o vigia roda de madrugada
+só é conferido no run seguinte. Para reverter, volte o `main` a conferir
+`datetime.now(FUSO_DE_BRASILIA).date()`.
+
 **Ligar e desligar a Jooble sem commit (16/11/2026).** O diário e a entrega imediata leem as
 fontes da variável do repositório (`FONTES: ${{ vars.FONTES || 'adzuna' }}`) e a chave do secret
 `JOOBLE_API_KEY`. Sem a variável vale `adzuna`, e nada muda em produção. A ordem importa, como no
